@@ -80,6 +80,7 @@ Suggests:
     dbplyr,
     devtools,
     gert,
+    httr2,
     knitr,
     lazyeval,
     oneliner,
