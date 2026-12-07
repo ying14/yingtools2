@@ -1,7 +1,7 @@
 Package: yingtools2
 Type: Package
 Title: Ying's R Tools
-Version: 0.0.1.205
+Version: 0.0.2.0
 Author: Ying Taur
 Maintainer: Ying Taur <taury@mskcc.org>
 Description: Useful R Functions by Ying
@@ -39,7 +39,6 @@ Imports:
     rstudioapi,
     styler,
     digest,
-    piggyback,
     lifecycle,
     IRanges,
     coxphf,
@@ -47,12 +46,46 @@ Imports:
     logistf,
     reshape2,
     gitr,
-    openxlsx2
+    openxlsx2,
+    magrittr,
+    methods,
+    stats,
+    utils,
+    survival,
+    MASS,
+    broom,
+    tidyselect,
+    vctrs,
+    glue,
+    pillar,
+    stringi,
+    labeling,
+    S4Vectors,
+    gh,
+    httr,
+    fs,
+    jsonlite,
+    progress,
+    ggfittext,
+    shades,
+    grDevices,
+    graphics
 Suggests:
     phytools,
     ggtree,
     twilio,
+    dbplyr,
+    devtools,
+    gert,
+    knitr,
+    lazyeval,
+    oneliner,
+    readr,
+    Rtsne,
+    umap,
     testthat (>= 3.0.0)
+Remotes:
+    lorenzwalthert/oneliner
 RoxygenNote: 7.3.2
 Roxygen: list(markdown = TRUE)
 Config/testthat/edition: 3

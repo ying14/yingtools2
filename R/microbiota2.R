@@ -470,8 +470,9 @@ add.abundance <- function(phy, ... , denom=NULL) {
 # internal, used for dplyr phyloseq commands
 # return TRUE if expression is for sample_data,
 #        FALSE if expression for tax_table
-# default is for sample_data
-eval_phyloseq_expr <- function(expr,phy,error=TRUE) {
+# newvar: name of the column being created (mutate), used when the expression itself has no table vars.
+# verb: "mutate" or "filter", only used to point to the explicit variants in the error message.
+eval_phyloseq_expr <- function(expr,phy,error=TRUE,newvar=NULL,verb="mutate") {
   # eval.phyloseq.expr <- function(expr) {
   expr_label <- as_label(expr)
   vars.used <- all.vars(expr)
@@ -497,10 +498,21 @@ eval_phyloseq_expr <- function(expr,phy,error=TRUE) {
     }
   }
   if (!has.samp.vars && !has.taxa.vars) {
+    # e.g. mutate(Genus="x"): no vars in the expression, but the new column already exists in one table
+    newvar <- setdiff(newvar,"")
+    if (length(newvar)==1) {
+      newvar.in.samp <- newvar %in% samp.vars
+      newvar.in.taxa <- newvar %in% taxa.vars
+      if (newvar.in.samp && !newvar.in.taxa) {
+        return(TRUE) # do samp
+      }
+      if (newvar.in.taxa && !newvar.in.samp) {
+        return(FALSE) # do taxa
+      }
+    }
     if (error) {
-      # warning(str_glue("YTWarning: confusing expression with no vars in tax_table or sample_data: {expr_label} (will perform on sample_data)"))
-      cli_warn("YTWarning: confusing expression with no vars in tax_table or sample_data: {.code {expr_label}} (will perform on sample_data)")
-      return(TRUE) # do taxa
+      cli_abort(c("YTError: can't tell whether this refers to tax_table or sample_data: {.code {expr_label}}",
+                  "i"="Use {.fn {verb}_sample_data} or {.fn {verb}_tax_table} instead."))
     } else {
       return(NA)
     }
@@ -529,12 +541,20 @@ get_quolist_label <- function(quolist) {
 #'
 #' Manipulate `phyloseq` object using `dplyr`-style commands.
 #' Operations can be performed on either `sample_data` or `tax_table`,
-#' and will automatically determine which one to modify (and will warn/error if it can't tell)
+#' and will automatically determine which one to modify (and will error if it can't tell)
 #'
-#' In these functions, each expression's variables are evaluated, to see if they should be done in `sample_data` or `tax_table`.
-#' If an expression contains variables belonging to both, it will complain and raise an error.
-#' If an expression does not contain variables that can be ascribed, it will raise a warning, and run the expression on `sample_data`.
-#' Note that `mutate` and `filter` evaluates each expression in `...` separately, and `select` will evaluate `...` as a whole.
+#' In `mutate()`, `filter()` and `select()`, each expression's variables are examined, to see if they should be done in `sample_data` or `tax_table`.
+#' If an expression contains variables belonging to both, it will raise an error.
+#' If an expression does not contain variables that can be ascribed (e.g. a constant like `batch="b1"`, or `.`), it will raise an error,
+#' unless (in `mutate`) the new column already exists in one of the tables.
+#' In those cases, use the explicit versions (`mutate_sample_data()`, `mutate_tax_table()`, `filter_sample_data()`,
+#' `filter_tax_table()`, `select_sample_data()`, `select_tax_table()`), which skip this step.
+#'
+#' `mutate` and `filter` evaluate each expression in `...` one at a time, so a column created by one expression can be used by the next.
+#' `select` evaluates `...` as a whole.
+#'
+#' Filtering samples removes taxa that are no longer present (`prune_unused_taxa=TRUE`). Filtering taxa keeps
+#' samples even if they are left with zero reads (`prune_unused_samples=FALSE`), and reports how many there are.
 #'
 #' @param phy phylseq object to be modified
 #' @param ... expressions to be performed in `mutate`/`filter`/`select`.
@@ -546,15 +566,18 @@ get_quolist_label <- function(quolist) {
 #' cid.phy %>%
 #'   mutate(sample_id=paste("Sample",Patient_ID),
 #'          genus=paste(Genus,"(Genus)")) %>%
-#'   filter(nseqs<1500,
+#'   filter(day>=0,
 #'          Consistency=="liquid") %>%
 #'   select(-taxon,-Genus)
+#'
+#' # constants can't be routed, so use the explicit version
+#' cid.phy %>% mutate_sample_data(batch="b1")
 mutate.phyloseq <- function(phy, ..., verbose=FALSE) {
   commands <- quos(...)
-  is.sample.command <- map_lgl(commands,~eval_phyloseq_expr(.x,phy))
   for (i in seq_along(commands)) {
     expr <- commands[i]
-    use.samp <- is.sample.command[i]
+    # route against the current phy, so columns created by earlier expressions are recognized
+    use.samp <- eval_phyloseq_expr(expr[[1]],phy,newvar=names(expr),verb="mutate")
     if (use.samp) {
       phy <- phy %>% mutate_sample_data(!!!expr,verbose=verbose)
     } else {
@@ -606,10 +629,9 @@ mutate_tax_table <- function(phy, ..., verbose = FALSE) {
 #' @export
 filter.phyloseq <- function(phy, ..., prune_unused_taxa=TRUE,prune_unused_samples=FALSE,verbose=FALSE) {
   criteria <- quos(...)
-  is.sample.criteria <- map_lgl(criteria,~eval_phyloseq_expr(.x,phy))
   for (i in seq_along(criteria)) {
     expr <- criteria[i]
-    use.samp <- is.sample.criteria[i]
+    use.samp <- eval_phyloseq_expr(expr[[1]],phy,verb="filter")
     if (use.samp) {
       phy <- phy %>% filter_sample_data(!!!expr,verbose=verbose,prune_unused_taxa=prune_unused_taxa)
     } else {
@@ -646,9 +668,13 @@ filter_tax_table <- function(phy, ..., prune_unused_samples=FALSE, verbose=FALSE
     cli::cli_text(col_blue("filter (tax_table)")," ({n.taxa.old} to {n.taxa.new}) taxa: {lbl}")
   }
   phy <- prune_taxa(tsub$otu,phy)
+  n.zero <- sum(sample_sums(phy)==0)
   if (prune_unused_samples) {
     cli_text("Removing unused samples...")
     phy <- phy %>% prune_samples(sample_sums(.)>0,.)
+  } else if (n.zero>0) {
+    # samples are kept on purpose (so they stay visible with zero reads); just report it
+    cli_alert_info("{n.zero} sample{?s} now {?has/have} 0 reads (kept; use {.code prune_unused_samples=TRUE} to drop).")
   }
   return(phy)
 }
@@ -2001,6 +2027,7 @@ phy.ordinate <- function(phy,method,distance=NULL,...) {
       ordlist <- list(data=orddata,obj=ord)
       return(ordlist)
     } else if (method=="tsne") {
+      rlang::check_installed("Rtsne")
       tsne <- Rtsne::Rtsne(dist, is_distance = TRUE, ...)
       tsnedata <- data.frame(tsne$Y) %>%
         rename_with(.fn=~str_replace(.x,"X","axis")) %>%
@@ -2063,6 +2090,7 @@ phy.ordinate <- function(phy,method,distance=NULL,...) {
       return(ordlist)
     } else if (method=="umap") {
       otu <- get.otu(phy, as.matrix = TRUE) %>% t()
+      rlang::check_installed("umap")
       umap <- umap::umap(otu, ...)
       umapdata <- umap$layout %>%
         data.frame() %>%
@@ -3514,7 +3542,7 @@ guide_gengrob.taxonomy <- function(guide, theme) {
            },
            bottom = {
              kl_widths <- pmax(label_widths, key_widths)
-             kl_heights <- utils::head(interleaggplot2:::interleaveve(key_heights, vgap, label_heights, vgap), -1)
+             kl_heights <- utils::head(ggplot2:::interleave(key_heights, vgap, label_heights, vgap), -1)
              vps <- transform(vps, key.row = R * 4 - 3, key.col = C, label.row = R * 4 - 1, label.col = C)
            },
            left = {
@@ -4280,7 +4308,8 @@ lda.effect <- function(phy,class,subclass=NULL,
     subclass <- paste0(class,"_subclass")
     phyloseq::sample_data(phy)[[subclass]] <- phyloseq::sample_data(phy)[[class]]
   }
-  s <- get.samp(phy) %>%
+  s0 <- get.samp(phy)
+  s <- s0 %>%
     mutate(across(any_of(c(class,subclass)),as.character))
   phyloseq::sample_data(phy) <- s %>% set.samp()
 
@@ -4330,10 +4359,13 @@ lda.effect <- function(phy,class,subclass=NULL,
            )) %>%
     ungroup()
 
-  message(str_glue("class: {class} ({length(class.levels)} values)\nsubclass: {subclass} ({length(subclass.levels)} values)\nclass/subclass comparisons per tax level: {n_distinct(all.comparisons$all.id)}\nlevels: {n.features} taxonomic features (across {length(ranks)} levels: {paste(ranks,collapse=\"|\")})"))
+  cli::cli_alert_info("class: {class} ({length(class.levels)} values)\nsubclass: {subclass} ({length(subclass.levels)} values)\nclass/subclass comparisons per tax level: {n_distinct(all.comparisons$all.id)}\nlevels: {n.features} taxonomic features (across {length(ranks)} levels: {paste(ranks,collapse='|')})")
+
+
 
   pb <- progress::progress_bar$new(total = n.features)
   pb$message(str_glue("Performing KW and W subclass testing ({n.features} tax features)"))
+
   results <- otul %>%
     group_by(taxonomy_,rank,!!!syms(ranks)) %>%
     group_modify(function(x,...) {
@@ -4435,7 +4467,6 @@ lda.effect <- function(phy,class,subclass=NULL,
     means <- (gm + coeff)*0.5
     means
   }
-
   if (length(tax.features)==0) {
     # message("No significant features found.")
     log.bootmeans <- tibble(taxonomy_=NA_character_,lda=NA_real_)
@@ -4469,7 +4500,7 @@ lda.effect <- function(phy,class,subclass=NULL,
       })
       bootmeans <- lda.bootstrap %>% purrr::map(mean)
     } else {
-      message("Skipping bootstrap step.")
+      cli::cli_alert_info("Skipping bootstrap step.")
       bootmeans <- calc.lda(otu.d.rnorm,formula)
     }
     log.bootmeans <- bootmeans %>%
@@ -4478,7 +4509,7 @@ lda.effect <- function(phy,class,subclass=NULL,
       purrr::map_dfr(~tibble(lda=.x),.id="taxonomy_")
     if (nrow(log.bootmeans)==0) {
       log.bootmeans <- tibble(taxonomy_=NA_character_,lda=NA_real_)
-      message("No features significant!")
+      cli::cli_alert_info("No features significant!")
     }
   }
 
@@ -4499,12 +4530,14 @@ lda.effect <- function(phy,class,subclass=NULL,
            info=paste2(ifelse(pass,"PASS","FAIL:"),info)) %>%
     select(-disc.feature,-kw.info,-lda.info,-w.info,-all_of(ranks)) %>%
     select(taxonomy=taxonomy_,taxon=taxon_,direction,lda,pass,kw.pass,w.pass,lda.pass,info,everything())
-  message(str_glue("Number of significantly discriminative features: {length(tax.features)} ( {sum(results$kw.pass,na.rm=TRUE)} ) before internal wilcoxon
-                   Number of discriminative features with abs LDA score > {lda.cutoff} : {sum(final$pass)}"))
+
+  cli::cli_alert("Number of significantly discriminative features: {length(tax.features)} ( {sum(results$kw.pass,na.rm=TRUE)} ) before internal wilcoxon
+                   Number of discriminative features with abs LDA score > {lda.cutoff} : {sum(final$pass)}")
+
+  # convert direction back to factor, if original variable was.
+  final$direction <- refactor(final$direction,s0[[class]])
   return(final)
 }
-
-
 
 
 #' Plot LDA Results
@@ -4696,7 +4729,7 @@ lda.clado <- function(lda,layout="circular",pad=2,check_overlap=TRUE,
 #' @author Ying Taur
 #' @export
 read.blastn.file <- function(tax.file,tax_table=TRUE) {
-  requireNamespace(c("data.table","readr"),quietly=TRUE)
+  rlang::check_installed("readr")
   # t <- data.table::fread(tax.file,colClasses=c("sallgi"="character","staxids"="character"),quote="") %>% tbl_df()
   t <- readr::read_tsv(tax.file,col_types=readr::cols(sallgi=readr::col_character(),staxids=readr::col_character()))
   ranklevels <- unlist(str_extract_all(t$taxonomy[1],middle.pattern("\\[","[a-z ]+","\\]")))

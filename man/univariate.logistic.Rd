@@ -42,3 +42,4 @@ univariate.logistic("vs",c("mpg","cyl","disp","am","gear"),data=mtcars,multi=TRU
 \author{
 Ying Taur
 }
+\keyword{internal}

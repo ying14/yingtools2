@@ -380,6 +380,27 @@ age.years <- function(bdate,now) {
 }
 
 
+#' Convert Vector to Factor, if the original was a factor
+#'
+#' @param vec vector to be converted
+#' @param orig original factor
+#'
+#' @return `vec` with levels equal to `orig`
+#' @export
+refactor <- function(vec,orig) {
+  if (!is.factor(orig)) {
+    return(vec)
+  }
+  if (!setequal(vec,orig)) {
+    cli::cli_abort("levels are not the same!")
+  }
+  lvls <- levels(orig)
+  newvec <- factor(vec,levels=levels(orig),ordered=is.ordered(orig))
+  return(newvec)
+}
+
+
+
 #' Middle Pattern
 #'
 #' Creates a regular expression to extract text in between two patterns. This utilizes Perl-style lookahead and lookbehind assertions.
@@ -2143,6 +2164,7 @@ replace.grep.data <- function(data,var,recodes,newvar=NULL,replace.text="",hits.
     newvar <- as.character(substitute(var))
   }
   store.hits <- length(hits.var)>0
+  rlang::check_installed("lazyeval")
   oldvar <- lazyeval::lazy_eval(lazyeval::lazy(var),data)
   results <- replace.grep(var=oldvar,recodes=recodes,result.as.list=store.hits,
                           replace.text=replace.text,collapse.hits=collapse.hits,recode.hits=recode.hits,ignore.case=ignore.case,perl=perl,useBytes=useBytes)
@@ -2674,6 +2696,21 @@ copy.as.Rcode <- function(x,width=getOption("width")-15,copy.clipboard=TRUE) {
 
 
 
+#' Copy table as Markdown
+#'
+#' @param data data to be copied.
+#' @export
+copy.as.markdown <- function(data) {
+  if (!is.data.frame(data)) {
+    cli::cli_abort("YTError: need data frame")
+  }
+  rlang::check_installed("knitr")
+  data %>%
+    mutate(
+      across(.cols=everything(),.fns=~paste0("`",.x,"`")),
+      across(.cols=everything(),.fns=~str_replace_all(.x,"\\n","\\\\n"))) %>%
+    knitr::kable(format = "pipe") %>% copy.to.clipboard()
+}
 
 
 
@@ -2846,6 +2883,185 @@ declare.args <- function(..., envir_=parent.frame()) {
     }
   })
   invisible(NULL)
+}
+
+
+#' Re-Install Current R Package
+#'
+#' Use this to re-document and re-install when writing an R package in Rstudio.
+#' Avoids issues if you are running Rcpp in your package and have a dll-lock.
+#' @param sleep number of seconds to sleep. Default 15.
+#' @export
+reinstall_package <- function(sleep=15) {
+  # Check that we're in a package
+  if (!file.exists("DESCRIPTION")) {
+    stop("Current directory does not contain a DESCRIPTION file.")
+  }
+  # Get package name
+  desc <- read.dcf("DESCRIPTION")
+  package_name <- desc[1, "Package"]
+  message("Package: ", package_name)
+  # Regenerate documentation, NAMESPACE, Rcpp attributes, etc.
+  message("Running document()...")
+  rlang::check_installed("devtools")
+  devtools::document()
+  # Code to run after R restarts
+  install_command <- sprintf("Sys.sleep(%s); devtools::install(upgrade = 'never')",sleep)
+  message("Restarting R session...")
+  message("Package will be installed automatically after restart.")
+  rstudioapi::restartSession(command = install_command)
+  invisible(package_name)
+}
+
+
+
+#' Check Github Projects Status
+#'
+#' A function that scans a directory tree for local Git repositories
+#' (including GitHub Enterprise) and reports the
+#' status of each one:
+#' - current branch
+#' - clean / dirty working tree (uncommitted or untracked changes)
+#' - commits ahead/behind the remote tracking branch
+#' - date of last commit
+#' - remote URL
+#'
+#' This checks LOCAL clones on disk via `git`. It does not call the GitHub
+#' API, so it won't show open PRs/issues/CI status — only local repo health
+#' (e.g. "you have uncommitted changes", "you're 3 commits behind origin").
+#'
+#' Requirements: git must be installed and on PATH.
+#' @param roots directory containing R projects.
+#' @param max_depth max depth to search for projects. Default 5.
+#' @param print_report whether or not to print report
+#' @param verbose whether or not to display verbose comments
+#' @return data frame containing status data
+#' @export
+check_github_projects_status <- function(roots = ".",
+                                         max_depth = 5,
+                                         print_report = TRUE,
+                                         verbose = TRUE) {
+  has_tidy <- requireNamespace("dplyr", quietly = TRUE) && requireNamespace("purrr", quietly = TRUE)
+  # ---- internal helpers (kept local to this function) ------------------
+  find_git_repos <- function(roots, max_depth) {
+    all_repos <- character(0)
+    for (root in roots) {
+      if (!dir.exists(root)) {
+        warning(sprintf("Search root does not exist: %s", root))
+        next
+      }
+      all_dirs <- list.dirs(root, recursive = TRUE, full.names = TRUE)
+      root_depth <- length(strsplit(normalizePath(root, mustWork = FALSE), "[/\\\\]")[[1]])
+      keep <- vapply(all_dirs, function(d) {
+        d_depth <- length(strsplit(normalizePath(d, mustWork = FALSE), "[/\\\\]")[[1]])
+        (d_depth - root_depth) <= max_depth
+      }, logical(1))
+      all_dirs <- all_dirs[keep]
+      git_dirs <- all_dirs[basename(all_dirs) == ".git"]
+      repo_dirs <- dirname(git_dirs)
+      all_repos <- c(all_repos, repo_dirs)
+    }
+    unique(normalizePath(all_repos, mustWork = FALSE))
+  }
+  git_cmd <- function(repo_path, args) {
+    out <- tryCatch(
+      system2("git", args = c("-C", shQuote(repo_path), args),
+              stdout = TRUE, stderr = TRUE),
+      error = function(e) NA_character_
+    )
+    status <- attr(out, "status")
+    if (!is.null(status) && !is.na(status) && status != 0) {
+      return(list(ok = FALSE, output = paste(out, collapse = "\n")))
+    }
+    list(ok = TRUE, output = paste(trimws(out), collapse = "\n"))
+  }
+  status_label_for <- function(is_dirty, ahead, behind, has_upstream) {
+    if (is.na(is_dirty)) return("error reading status")
+    bits <- character(0)
+    if (isTRUE(is_dirty)) bits <- c(bits, "uncommitted changes")
+    if (!isTRUE(has_upstream)) {
+      bits <- c(bits, "no upstream tracking branch")
+    } else {
+      if (!is.na(ahead)  && ahead  > 0) bits <- c(bits, sprintf("%d ahead", ahead))
+      if (!is.na(behind) && behind > 0) bits <- c(bits, sprintf("%d behind", behind))
+    }
+    if (length(bits) == 0) "clean & up to date" else paste(bits, collapse = "; ")
+  }
+  get_repo_status <- function(repo_path) {
+    name <- basename(repo_path)
+    branch  <- git_cmd(repo_path, c("rev-parse", "--abbrev-ref", "HEAD"))
+    remote  <- git_cmd(repo_path, c("remote", "get-url", "origin"))
+    dirty   <- git_cmd(repo_path, c("status", "--porcelain"))
+    last_dt <- git_cmd(repo_path, c("log", "-1", "--format=%cd", "--date=iso-strict"))
+    branch_name <- if (branch$ok) branch$output else NA_character_
+    remote_url  <- if (remote$ok) remote$output else NA_character_
+    is_dirty    <- if (dirty$ok) nzchar(dirty$output) else NA
+    last_commit <- if (last_dt$ok && nzchar(last_dt$output)) {
+      suppressWarnings(as.POSIXct(last_dt$output, format = "%Y-%m-%dT%H:%M:%S"))
+    } else {
+      as.POSIXct(NA)
+    }
+    ahead <- NA_integer_
+    behind <- NA_integer_
+    has_upstream <- git_cmd(repo_path, c("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"))
+    if (has_upstream$ok) {
+      counts <- git_cmd(repo_path, c("rev-list", "--left-right", "--count", "HEAD...@{u}"))
+      if (counts$ok && nzchar(counts$output)) {
+        parts <- as.integer(strsplit(counts$output, "\\s+")[[1]])
+        if (length(parts) == 2) {
+          ahead  <- parts[1]
+          behind <- parts[2]
+        }
+      }
+    }
+    status_label <- status_label_for(is_dirty, ahead, behind, has_upstream$ok)
+    data.frame(
+      project      = name,
+      path         = repo_path,
+      branch       = branch_name,
+      remote_url   = remote_url,
+      has_upstream = isTRUE(has_upstream$ok),
+      uncommitted  = is_dirty,
+      ahead        = ahead,
+      behind       = behind,
+      last_commit  = last_commit,
+      status       = status_label,
+      stringsAsFactors = FALSE
+    )
+  }
+  # ---- main body ---------------------------------------------------------
+  repos <- find_git_repos(roots, max_depth = max_depth)
+  if (length(repos) == 0) {
+    message("No git repositories found under: ", paste(roots, collapse = ", "))
+    return(invisible(data.frame()))
+  }
+  if (verbose) message(sprintf("Found %d git repo(s). Checking status...", length(repos)))
+  results <- if (has_tidy) {
+    purrr::map_dfr(repos, get_repo_status)
+  } else {
+    do.call(rbind, lapply(repos, get_repo_status))
+  }
+  results <- results[order(results$project), ]
+  rownames(results) <- NULL
+  if (print_report) {
+    cat("\n===== Git Project Status Report =====\n\n")
+    print(
+      results[, c("project", "branch", "status", "last_commit")],
+      row.names = FALSE
+    )
+    flagged <- results[
+      results$uncommitted %in% TRUE |
+        (!is.na(results$behind) & results$behind > 0) |
+        !results$has_upstream,
+    ]
+    if (nrow(flagged) > 0) {
+      cat("\n---- Needs attention ----\n\n")
+      print(flagged[, c("project", "path", "status")], row.names = FALSE)
+    } else {
+      cat("\nAll repos are clean and up to date.\n")
+    }
+  }
+  invisible(results)
 }
 
 
@@ -3541,6 +3757,7 @@ group_by_time <- function(data,start,stop, ... ,gap=1,add=FALSE) {
   if (is(data,"tbl_lazy")) {
     # to be compatible with tbl_lazy in dbplyr,
     # use window_order instead, and make sure gaps/default are integers.
+    rlang::check_installed("dbplyr")
     arrange <- dbplyr::window_order
   }
   data %>% group_by(!!!group_vars,.add=add) %>%

@@ -51,3 +51,4 @@ ggplot() + geom_kaplanmeier("dead","intensity",data=cid.patients)
 \author{
 Ying Taur
 }
+\keyword{internal}

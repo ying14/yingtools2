@@ -368,7 +368,7 @@ cli_short_list <- function(x,n=3) {
                    col2=str_glue("{nrow(yy.orphan)} x {l$colnames$intersect_len}"),
                    col3=str_glue("{nrow(yy.orphan)} x {l$colnames$yx.setdiff_len}"))
     tbl <- bind_rows(row1,row2,row3,row4) %>%
-      mutate(across(.cols=everything(),.fns=cli:::ansi_string))
+      mutate(across(.cols=everything(),.fns=cli::ansi_string))
     tbl$col1[4] <- col_grey(tbl$col1[4])
     tbl$col3[2] <- col_grey(tbl$col3[2])
     if (nrow(xx.yy)==0) {

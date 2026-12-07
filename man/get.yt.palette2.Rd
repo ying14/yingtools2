@@ -15,7 +15,7 @@ get.yt.palette2(tax)
 a color palette that can be used in \code{ggplot2}
 }
 \description{
-Get YT Palette 2
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#superseded}{\figure{lifecycle-superseded.svg}{options: alt='[Superseded]'}}}{\strong{[Superseded]}}
 }
 \author{
 Ying Taur

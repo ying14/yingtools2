@@ -50,19 +50,30 @@ select_sample_data(phy, ..., verbose = FALSE)
 \description{
 Manipulate \code{phyloseq} object using \code{dplyr}-style commands.
 Operations can be performed on either \code{sample_data} or \code{tax_table},
-and will automatically determine which one to modify (and will warn/error if it can't tell)
+and will automatically determine which one to modify (and will error if it can't tell)
 }
 \details{
-In these functions, each expression's variables are evaluated, to see if they should be done in \code{sample_data} or \code{tax_table}.
-If an expression contains variables belonging to both, it will complain and raise an error.
-If an expression does not contain variables that can be ascribed, it will raise a warning, and run the expression on \code{sample_data}.
-Note that \code{mutate} and \code{filter} evaluates each expression in \code{...} separately, and \code{select} will evaluate \code{...} as a whole.
+In \code{mutate()}, \code{filter()} and \code{select()}, each expression's variables are examined, to see if they should be done in \code{sample_data} or \code{tax_table}.
+If an expression contains variables belonging to both, it will raise an error.
+If an expression does not contain variables that can be ascribed (e.g. a constant like \code{batch="b1"}, or \code{.}), it will raise an error,
+unless (in \code{mutate}) the new column already exists in one of the tables.
+In those cases, use the explicit versions (\code{mutate_sample_data()}, \code{mutate_tax_table()}, \code{filter_sample_data()},
+\code{filter_tax_table()}, \code{select_sample_data()}, \code{select_tax_table()}), which skip this step.
+
+\code{mutate} and \code{filter} evaluate each expression in \code{...} one at a time, so a column created by one expression can be used by the next.
+\code{select} evaluates \code{...} as a whole.
+
+Filtering samples removes taxa that are no longer present (\code{prune_unused_taxa=TRUE}). Filtering taxa keeps
+samples even if they are left with zero reads (\code{prune_unused_samples=FALSE}), and reports how many there are.
 }
 \examples{
 cid.phy \%>\%
   mutate(sample_id=paste("Sample",Patient_ID),
          genus=paste(Genus,"(Genus)")) \%>\%
-  filter(nseqs<1500,
+  filter(day>=0,
          Consistency=="liquid") \%>\%
   select(-taxon,-Genus)
+
+# constants can't be routed, so use the explicit version
+cid.phy \%>\% mutate_sample_data(batch="b1")
 }

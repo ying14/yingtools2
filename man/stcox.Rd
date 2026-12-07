@@ -54,3 +54,4 @@ stcox("vre.bsi","enterodom30",starttime="firstsampday",data=cid.patients)
 \author{
 Ying Taur
 }
+\keyword{internal}

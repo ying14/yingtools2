@@ -20,6 +20,4 @@ Returns survival data frame
 \author{
 Ying Taur
 }
-\keyword{...}
-\keyword{keyword1}
-\keyword{keyword2}
+\keyword{internal}

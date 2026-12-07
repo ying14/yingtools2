@@ -23,3 +23,4 @@ Given survival.frame, and time, provide info in the survivalframe.
 \author{
 Ying Taur
 }
+\keyword{internal}

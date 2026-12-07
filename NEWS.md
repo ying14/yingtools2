@@ -1,0 +1,42 @@
+# yingtools2 0.0.2.0
+
+Start of the cleanup toward a public release.
+
+## phyloseq dplyr verbs
+
+* `mutate()` and `filter()` on phyloseq objects now route and evaluate each expression one at a time,
+  so later expressions can use columns created earlier in the same call
+  (e.g. `mutate(g2=paste(Genus,"x"), g3=paste(g2,"y"))`).
+* A `mutate()` expression with no variables (e.g. `mutate(Genus="x")`) now goes to whichever table
+  already has that column.
+* Expressions that can't be routed to `sample_data` or `tax_table` now error, with a hint to use
+  `mutate_sample_data()` / `mutate_tax_table()` (or the `filter_` versions). Previously they warned and
+  defaulted to `sample_data`.
+* `filter_tax_table()` now reports how many samples are left with 0 reads (they are kept unless
+  `prune_unused_samples=TRUE`).
+
+## Deprecated and superseded functions
+
+* `stcox()`, `univariate.stcox()`, `logistic()`, `univariate.logistic()`, `createSurvivalFrame()`,
+  `survival.frame.atrisk.table()`, `survival.frame.info()`, `geom_kaplanmeier()`, `geom_logrank()`,
+  `make.table()`, `select2()`, `occurs.within()`, `regex.widget0()`, `gg.axis.limits()`, `pca.plot()`,
+  `lefse.prep()`, `str_extract_all_quotes()` and `get.yt.palette()` are deprecated. They still work, but
+  warn (via lifecycle) and name the replacement where there is one.
+* `tax.plot()`, `get.tax.palette()`, `get.tax.legend()` and `get.yt.palette2()` are superseded by
+  `geom_taxonomy()` / `scale_fill_taxonomy()`. They no longer warn on every call.
+
+## Dependencies
+
+* yingtools2 no longer depends on plyr; the last `plyr::adply()` calls (in `stcox()` and `logistic()`)
+  were replaced with equivalent code that gives identical results.
+* `DESCRIPTION` now declares every package the code uses. Packages needed only by a few functions
+  (dbplyr, devtools, gert, knitr, lazyeval, oneliner, readr, Rtsne, umap) are in Suggests, and those
+  functions ask to install them if missing. piggyback is no longer imported.
+
+## Removed
+
+* Old copies of functions are no longer part of the package: `compareOLD()`, `compareOLD.info()`,
+  `dt.OLD()`, `cox.old()`, `old3.phy.collapse.bins()`, `inner_join_replace_old()` and the other
+  `*_join_replace_old()` functions, and the UPARSE/mothur readers `read.otu.table()`,
+  `read.tree.uparse()`, `read.mothur.taxfile()` and `read.uparse.data()`. Their code is kept for
+  reference in `attic/` in the GitHub repository.

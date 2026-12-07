@@ -13,3 +13,4 @@ regex.widget0(vec, port = 4567)
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}}
 A widget for exploring regular expressions on a vector
 }
+\keyword{internal}
