@@ -16,4 +16,41 @@ a list containing inforation about limits for X and Y.
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}}
 Determines the actual limits of X and Y, for a given ggplot object. This is used by \code{\link[=gg.align.xlim]{gg.align.xlim()}}.
 }
+\examples{
+g1 <- ggplot(mtcars,aes(x=mpg)) + geom_histogram()
+g2 <- ggplot(mtcars,aes(x=mpg,y=disp,color=factor(cyl))) + geom_point()
+g3 <- ggplot(mtcars,aes(x=mpg)) + geom_histogram(bins=3) + coord_cartesian(expand=FALSE)
+g4 <- ggplot(mtcars,aes(x=mpg,y=disp)) + geom_point() + coord_cartesian(xlim=c(2,55),expand=TRUE)
+gg.axis.limits(g1)
+gg.axis.limits(g2)
+gg.axis.limits(g3)
+gg.axis.limits(g4)
+
+g1 <- ggplot(mtcars,aes(x=mpg)) + geom_histogram() + scale_x_log10()
+g2 <- ggplot(mtcars,aes(x=mpg,y=disp,color=factor(cyl))) + geom_point() + scale_x_log10()
+g3 <- ggplot(mtcars,aes(x=mpg)) + geom_histogram(bins=3) + coord_cartesian(expand=FALSE) + scale_x_log10()
+g4 <- ggplot(mtcars,aes(x=mpg,y=disp)) + geom_point() + coord_cartesian(expand=FALSE,xlim=c(2,55)) + scale_x_log10()
+gg.axis.limits(g1)
+gg.axis.limits(g2)
+gg.axis.limits(g3)
+gg.axis.limits(g4)
+
+g1 <- ggplot(starwars,aes(x=eye_color)) + geom_bar()
+g2 <- ggplot(starwars,aes(x=eye_color,y=height)) + geom_boxplot()
+g3 <- ggplot(starwars,aes(x=eye_color,fill=species)) + geom_bar(width=3)
+g4 <- ggplot(starwars,aes(x=eye_color,y=height)) + geom_boxplot()
+gg.axis.limits(g1)
+gg.axis.limits(g2)
+gg.axis.limits(g3)
+gg.axis.limits(g4)
+
+g1 <- ggplot(presidential,aes(x=start)) + geom_histogram()
+g2 <- ggplot(presidential,aes(x=end)) + geom_histogram()
+g3 <- ggplot(presidential,aes(y=name,yend=name,x=start,xend=end)) + geom_segment(size=5)
+g4 <- ggplot(presidential,aes(y=name,yend=name,x=start,xend=end,fill=party)) + geom_segment(size=5)
+gg.axis.limits(g1)
+gg.axis.limits(g2)
+gg.axis.limits(g3)
+gg.axis.limits(g4)
+}
 \keyword{internal}

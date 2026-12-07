@@ -37,6 +37,15 @@ Start of the cleanup toward a public release.
 
 * `DESCRIPTION` uses `Authors@R` (with ORCID) and adds `URL` and `BugReports`.
 * Added `CITATION.cff`, so GitHub shows a "Cite this repository" button.
+* `DESCRIPTION` declares `Encoding: UTF-8`.
+
+## Documentation
+
+* Help pages for `custom_full_join()` and `%c%` are back (a stray roxygen block and a wrong `@rdname`
+  had stopped them being built). `%c%` is now documented with `compare()`, and `get.tax.legend()` with
+  `get.tax.palette()`.
+* `get_taxonomy_info()` documents its arguments and return value; `scale_fill_taxonomy()` documents `...`.
+* Fixed broken links and empty sections that made `devtools::document()` warn.
 
 ## Removed
 

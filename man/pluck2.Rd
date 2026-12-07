@@ -20,10 +20,10 @@ hoist2(.data, .col, ..., .simplify = TRUE)
 Retireved list items.
 }
 \description{
-Similar to \code{\link[purrr:pluck]{purrr::pluck()}} and \code{\link[purrr:hoist]{purrr::hoist()}}, but with additional accessor methods.
+Similar to \code{\link[purrr:pluck]{purrr::pluck()}} and \code{\link[tidyr:hoist]{tidyr::hoist()}}, but with additional accessor methods.
 }
 \details{
-Comparison with \code{\link[purrr:pluck]{purrr::pluck()}} and \code{\link[purrr:hoist]{purrr::hoist()}} accessors:
+Comparison with \code{\link[purrr:pluck]{purrr::pluck()}} and \code{\link[tidyr:hoist]{tidyr::hoist()}} accessors:
 \itemize{
 \item Like: Can use a character or numeric index
 \item Unlike: Can use purrr-style formula or function that evaluates to logical.

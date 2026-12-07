@@ -13,7 +13,7 @@ annotation_ruler(
 )
 }
 \arguments{
-\item{units}{Units to use. Default is \code{"cm"}. Can be values from \code{\link[unit:grid]{unit::grid()}}}
+\item{units}{Units to use. Default is \code{"cm"}. Can be values from \code{\link[grid:unit]{grid::unit()}}}
 
 \item{colour}{Color to use. Default is \code{"blue"}.}
 

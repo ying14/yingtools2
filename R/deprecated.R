@@ -154,7 +154,7 @@ calc.taxhorn.distance <- function(phy) {
 #' Determines the actual limits of X and Y, for a given ggplot object. This is used by [gg.align.xlim()].
 #' @param gg the ggplot object
 #' @return a list containing inforation about limits for X and Y.
-#' @example
+#' @examples
 #' g1 <- ggplot(mtcars,aes(x=mpg)) + geom_histogram()
 #' g2 <- ggplot(mtcars,aes(x=mpg,y=disp,color=factor(cyl))) + geom_point()
 #' g3 <- ggplot(mtcars,aes(x=mpg)) + geom_histogram(bins=3) + coord_cartesian(expand=FALSE)
@@ -323,7 +323,7 @@ get.tax.palette <- function(data,unitvar=Species,tax.palette=yt.palette3) {
 #' @param tax.palette a list of formulas specifying the palette. Default is [`yt.palette3`].
 #' @param fontsize Font size. Default is 5.
 #' @return a ggplot object showing the legend.
-#' @describeIn get.tax.palette
+#' @describeIn get.tax.palette Draw the palette as a legend.
 #' @export
 get.tax.legend <- function(tax.palette=yt.palette3,fontsize=5) {
   glist <- imap(tax.palette,function(exp,label) {
@@ -405,7 +405,6 @@ tax.plot <- function(t,xvar=sample,pctseqs=pctseqs,unitvar=Species,
 #' @param tax either a data.frame, phyloseq, or tax_table
 #' @param use.cid.colors whether to use classic CID colors
 #' @return a color palette that can be used in \code{ggplot2}
-#' @examples
 #' @author Ying Taur
 #' @keywords internal
 #' @export

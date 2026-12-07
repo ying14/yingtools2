@@ -905,13 +905,12 @@ make_taxonomy_distinct.data.frame <- function(data,taxranks=c("Superkingdom","Ph
 #'
 #' For each taxonomy level, calculate statistics across samples. Also provides grouping
 #' variable, for levels that are essentially equivalent.
-#' @param phy
-#' @param pct.cutoff
+#' @param phy phyloseq object.
+#' @param pct.cutoff a taxon is grouped with its parent when it makes up, on average, at least this fraction of the parent's reads. Default is `0.99`.
 #'
-#' @return
+#' @return a data frame with one row per taxon at each level, with abundance and detection statistics and a `grouper` column for levels that are essentially equivalent.
 #' @export
 #'
-#' @examples
 get_taxonomy_info <- function(phy,pct.cutoff=0.99) {
   # phy <- phy1.lefse
   ranks <- rank_names(phy)
@@ -1665,7 +1664,6 @@ view.distance.matrix <- function(dist,show.numbers=FALSE) {
 #' @return a modified phyloseq object
 #' @export
 #'
-#' @examples
 phy.unfold.taxranks <- function(phy,verbose=TRUE) {
   # samp <- sample_data(phy)
   # phy <- phyloseq(otu_table(phy),tax_table(phy))
@@ -1740,7 +1738,6 @@ phy.use.tax.tree <- function(phy, collapse.singles=TRUE) {
 #' @return a distance matrix representing the averaged distances from `phy`
 #' @export
 #'
-#' @examples
 calc.mean.distance <- function(phy,method,weights=NULL,verbose=TRUE) {
   # method="horn"
   # weights <- c(0,7,6,5,4,3,2,1)
@@ -2475,9 +2472,6 @@ draw_key_polygon_close <- function(data, params, size) {
 #' @inheritParams ggplot2::layer
 #' @inheritParams ggplot2::geom_col
 #' @inheritParams ggplot2::geom_text
-#' @param mapping
-#' @param data
-#' @param position
 #' @param tax.palette a list of formulas used to assign colors. Each element should take the form: `"<label>" = <true/false expression> ~ <color vector>`. See [scale_fill_taxonomy()] for examples and details.
 #' @param width Bar width. By default, set to 0.95.
 #' @param show.ribbon whether or not to display transition lines in the background. Default is `FALSE`.
@@ -2489,9 +2483,6 @@ draw_key_polygon_close <- function(data, params, size) {
 #' @param label.pct.cutoff cutoff abundance by which to label abundances. Default is 0.3. Only applies if `fit.text=FALSE`.
 #' @param parse The same argument used in [geom_text()]. Only applies if `fit.text=FALSE`.
 #' @param check_overlap The same argument used in [geom_text()]. This is only applicable if if `fit.text=FALSE`.
-#' @param na.rm
-#' @param show.legend
-#' @param inherit.aes
 #' @export
 #'
 #' @examples
@@ -2769,7 +2760,6 @@ GeomTaxonomy <- ggproto("GeomTaxonomy", GeomCol,
 #'
 #' @param ... arguments passed to base function, plus any of the interactive parameters
 #'
-#' @return
 #' @export
 #'
 #' @examples
@@ -2977,7 +2967,7 @@ LayerTaxonomy <- ggproto("LayerTaxonomy",ggplot2:::Layer,
 #' If you want zero gap between shades in the legend, `use key_glyph=`[draw_key_polygon_close()] in the `geom` statement,
 #' which is what [geom_taxonomy()] does.
 #' @inheritParams get.taxonomy.colordata
-#' @param ...
+#' @param ... other arguments passed to `taxonomy_scale()`, such as `name`, `limits`, `expand` or `position`.
 #' @param aesthetics The names of the aesthetics that this scale works with. Default is `"fill"`
 #' @param guide function used to create a guide. Default is `guide_taxonomy(keywidth = 3)`.
 #' @param drop Should unused factor levels be omitted from the scale? The default, `TRUE`, uses the levels that appear in the data; `FALSE` uses all the levels in the factor.
@@ -3938,7 +3928,6 @@ show.tax.legend <- function(palette) {
 #' @param fill.in whether to fill all gaps in the clade (default is `FALSE`)
 #' @param font.size font size of the text (default is 4)
 #'
-#' @return
 #' @export
 #'
 #' @examples
@@ -4025,7 +4014,6 @@ hilight.clade <- function(gdata, var=NULL, value=NULL,
 #' geom_hilight(aes(isTip=isTip,var=Genus,value="Blautia"),xadd=1.5)
 #' @param oligo.file oligo file to be read. If oligo.file is a directory, all oligo files (*.oligos) will be read in.
 #' @return Returns a data frame containing oligo information
-#' @examples
 #' @author Ying Taur
 #' @export
 geom_hilight <- function(mapping = NULL, data = NULL,
@@ -4546,7 +4534,6 @@ lda.effect <- function(phy,class,subclass=NULL,
 #'
 #' @return a ggplot of lda results
 #' @export
-#' @examples
 lda.plot <- function(lda,tax.label="taxon") {
   two.direction <- n_distinct(lda$direction)==2
   ldaplot <- lda %>%
@@ -4585,7 +4572,6 @@ lda.plot <- function(lda,tax.label="taxon") {
 #' @return ggplot of lda cladogram
 #' @export
 #'
-#' @examples
 lda.clado <- function(lda,layout="circular",pad=2,check_overlap=TRUE,
                       font.size=3.88,
                       clade.label.height=1) {

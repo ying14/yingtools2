@@ -3,11 +3,6 @@
 #' Info on an object, or compare two objects
 #'
 #' Provide information about an object, or compare two objects.
-#' @details
-#' ```{asciicast info-compare}
-#' x <- c("A","B","C")
-#' cli_alert("letters are {x}")
-#' ```
 #' @param x object to be described/compared.
 #' @param y object to be compared.
 #' @export
