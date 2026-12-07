@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "yingtools2: Ying's R Tools"
+version: 0.0.2.0
+authors:
+  - family-names: Taur
+    given-names: Ying
+    email: taury@mskcc.org
+    orcid: "https://orcid.org/0000-0002-6601-8284"
+repository-code: "https://github.com/ying14/yingtools2"
+url: "https://github.com/ying14/yingtools2"
+license: GPL-2.0-only
+keywords:
+  - R
+  - microbiome
+  - phyloseq
+  - ggplot2

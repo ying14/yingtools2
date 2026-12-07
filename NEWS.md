@@ -33,6 +33,11 @@ Start of the cleanup toward a public release.
   (dbplyr, devtools, gert, knitr, lazyeval, oneliner, readr, Rtsne, umap) are in Suggests, and those
   functions ask to install them if missing. piggyback is no longer imported.
 
+## Package metadata
+
+* `DESCRIPTION` uses `Authors@R` (with ORCID) and adds `URL` and `BugReports`.
+* Added `CITATION.cff`, so GitHub shows a "Cite this repository" button.
+
 ## Removed
 
 * Old copies of functions are no longer part of the package: `compareOLD()`, `compareOLD.info()`,
@@ -40,3 +45,6 @@ Start of the cleanup toward a public release.
   `*_join_replace_old()` functions, and the UPARSE/mothur readers `read.otu.table()`,
   `read.tree.uparse()`, `read.mothur.taxfile()` and `read.uparse.data()`. Their code is kept for
   reference in `attic/` in the GitHub repository.
+* Also removed (broken or unused): `custom_inner_join()` (errored on every call), `custom_left_join()`,
+  `custom_right_join()` and `get_gitdir_info()` (always errored; use `check_github_projects_status()`).
+  `custom_full_join()` stays, since `left_join_replace()` and friends use it.

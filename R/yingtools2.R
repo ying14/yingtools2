@@ -4243,59 +4243,6 @@ custom_full_join <- function(x,y,by=NULL,
 
 
 
-#' @rdname custom_full_join
-#' @export
-custom_inner_join <- function(x,y,by=NULL,
-                              keep=FALSE,
-                              x.pre=function(data,by) data,
-                              y.pre=function(data,by) data,
-                              xy.rows=function(data,cols) data,
-                              xy.compare=function(x,y,col) y) {
-  custom_full_join(x,y,by=by,
-                   keep=keep,
-                   x.pre=x.pre,
-                   y.pre=y.pre,
-                   x.only.expr=function(data) NULL,
-                   y.only.expr=function(data) NULL,
-                   xy.rows=xy.rows,
-                   xy.compare=xy.compare)
-}
-#' @rdname custom_full_join
-#' @export
-custom_left_join <- function(x,y,by=NULL,
-                             keep=FALSE,
-                             x.pre=function(data,by) data,
-                             y.pre=function(data,by) data,
-                             x.only.rows=function(data) data,
-                             xy.rows=function(data,cols) data,
-                             xy.compare=function(x,y,col) y) {
-  custom_full_join(x,y,by=by,
-                   keep=keep,
-                   x.pre=x.pre,
-                   y.pre=y.pre,
-                   x.only.rows=x.only.rows,
-                   y.only.rows=function(data) NULL,
-                   xy.rows=xy.rows,
-                   xy.compare=xy.compare)
-}
-#' @rdname custom_full_join
-#' @export
-custom_right_join <- function(x,y,by=NULL,
-                              keep=FALSE,
-                              x.pre=function(data,by) data,
-                              y.pre=function(data,by) data,
-                              y.only.rows=function(data) data,
-                              xy.rows=function(data,cols) data,
-                              xy.compare=function(x,y,col) y) {
-  custom_full_join(x,y,by=by,
-                   keep=keep,
-                   x.pre=x.pre,
-                   y.pre=y.pre,
-                   x.only.rows=function(data) NULL,
-                   y.only.rows=y.only.rows,
-                   xy.rows=xy.rows,
-                   xy.compare=xy.compare)
-}
 
 
 
@@ -7678,25 +7625,6 @@ read_excel2 <- function(path, sheet = 1, col_names = TRUE, col_types = NULL, na 
 
 
 
-send.text.message <- function(text,
-                              to=Sys.getenv("TWILIO_DEFAULT_TO"),
-                              from=Sys.getenv("TWILIO_DEFAULT_FROM")) {
-  requireNamespace("twilio")
-  if (to=="" | from=="") {
-    TWILIO_DEFAULT_TO
-    stop("YTError: to use defaults, need TWILIO_DEFAULT_TO and TWILIO_DEFAULT_FROM in the R environment.")
-  }
-
-  # twilio::tw_send_message(to="9149802489",from="8445581194",body="testing!",)
-  # (to, from, body = NULL, media_url = NULL)
-
-  # need these in r_environ:
-  # TWILIO_SID = xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-  # TWILIO_TOKEN = xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-  # TWILIO_DEFAULT_TO = 123456789
-  # TWILIO_DEFAULT_FROM = 987654321
-  twilio::tw_send_message(to=to,from=from,body=text)
-}
 
 
 

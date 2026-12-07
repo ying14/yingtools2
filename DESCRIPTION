@@ -2,10 +2,13 @@ Package: yingtools2
 Type: Package
 Title: Ying's R Tools
 Version: 0.0.2.0
-Author: Ying Taur
-Maintainer: Ying Taur <taury@mskcc.org>
+Authors@R:
+    person("Ying", "Taur", email = "taury@mskcc.org", role = c("aut", "cre"),
+           comment = c(ORCID = "0000-0002-6601-8284"))
 Description: Useful R Functions by Ying
 License: GPL-2
+URL: https://github.com/ying14/yingtools2
+BugReports: https://github.com/ying14/yingtools2/issues
 LazyData: TRUE
 Imports:
     rlang,
@@ -73,7 +76,6 @@ Imports:
 Suggests:
     phytools,
     ggtree,
-    twilio,
     dbplyr,
     devtools,
     gert,
