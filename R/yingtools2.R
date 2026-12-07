@@ -49,7 +49,7 @@
 }
 
 
-#' @rdname compare
+#' @rdname info-compare-methods
 #' @export
 `%c%` <- function(x,y) {
   compare(x,y)
@@ -805,7 +805,6 @@ tab <- function(var,sort=TRUE,pct=TRUE,as.char=FALSE,collapse="\n") {
 #' @return a summary table of column hits
 #' @export
 #'
-#' @examples
 search.data.columns <- function(data,pattern,ignore.case=TRUE) {
   # data=cell.infusion.rows;pattern="boost";ignore.case=T
   d <- data %>%
@@ -1158,7 +1157,6 @@ is.distinct <- function(data, ..., add.group.vars=TRUE) {
 #' @param x first vector
 #' @param y second vector
 #'
-#' @return
 #' @rdname compare_relationship
 #' @export
 #'
@@ -2295,7 +2293,6 @@ replace_grep_data <- function(data,var,recodes,newvar=NULL,hits=NULL,ignore.case
 #' @export
 #' @rdname locs2irl
 #'
-#' @examples
 locs2irl <- function(locs, ...) {
   # create a splitting factor
   locs_nrow <- S4Vectors::elementNROWS(locs)
@@ -2395,7 +2392,6 @@ is.df <- function(x) {
 #' @rdname ir_dist
 #' @export
 #'
-#' @examples
 ir_dist <- function(ir1,ir2) {
   distnear <- IRanges::distanceToNearest(ir1,ir2)
   dist <- S4Vectors::mcols(distnear)$distance
@@ -2419,7 +2415,6 @@ irl_dist <- function(irl1,irl2) {
 #' Checks if object is a single character vector, or is a `stringr`-style [`pattern`][`stringr::modifiers`]
 #' @param x Object to be inspected
 #'
-#' @return
 #' @export
 #'
 #' @examples
@@ -2489,7 +2484,6 @@ str_locate_all_irl <- function(string, pattern, ... , ignore_case=TRUE) {
 #' @return Single [`IRangesList`][`IRanges::IRangesList-class`] object
 #' @export
 #' @rdname str_locate_all_irl
-#' @examples
 irl_pc <- function(..., sort=FALSE) {
   combined <- S4Vectors::pc(...)
   if (sort) {
@@ -2585,7 +2579,6 @@ str_detect_irl <- function(irl) {
 #' in R. Run this function to add backslashes, to guarantee that regex "sees" the backslashes.
 #' @param pattern the character pattern to be modified
 #'
-#' @return
 #' @export
 #' @examples
 #' library(dplyr)
@@ -2754,10 +2747,8 @@ copy.as.tribble <- function(tbl,spaces=1) {
 #'
 #' @param data data frame to be copied
 #'
-#' @return
 #' @export
 #'
-#' @examples
 copy.as.select <- function(data) {
   # data <- d1.proc
   # data=d6.abxsrx_q
@@ -3865,7 +3856,7 @@ sample_groups = function(grouped_df,size,weight=NULL,replace=FALSE) {
 #' Split data frame into named list
 #'
 #' Same as [dplyr::group_split()], except that the list of tables is named rather than unnamed.
-#' Another minor difference is that it keeps previous grouping ([dplyr::group_split()]} wants all grouping vars to be stated at once).
+#' Another minor difference is that it keeps previous grouping ([dplyr::group_split()] wants all grouping vars to be stated at once).
 #' @param .tbl A table
 #' @param ... Grouping specification
 #' @param .keep Should the grouping columns be kept
@@ -4095,15 +4086,6 @@ short_number <- function(x,abbrev=c("K"=3,"M"=6,"B"=9),sig.digits=3) {
 
 
 
-#' @param x.pre.expr expression dealing with `x` prior to join. `.data` is the data, `.by` is the join-by vars.
-#' @param y.pre.expr expression dealing with `y` prior to join. `.data` is the data, `.by` is the join-by vars.
-#' @param x.only.expr expression dealing with rows in `x` only. `.data` is the tibble of x-only rows.
-#' @param y.only.expr expression dealing with rows in `y` only. `.data` is the tibble of y-only rows.
-#' @param xy.expr expression dealing with rows in both `x` and `y`. `.data` is the tibble of x and y rows; `.xy.cols` is the vector of conflicting variables
-#' @param xy.compare.expr expression dealing with columns with the same name in `x`and `y`.
-#' `.x` and `.y` are vectors from `x` and `y`, and `.col` is the name of the column.
-#' Similar to `xy.expr`, this only runs on rows in both `x` and `y`. Make sure a vector
-#' of same size is returned.
 
 
 
@@ -4901,7 +4883,6 @@ gg.colors <- function(n=6, h=c(0,360)+15) {
 #' @return A single color vector representing mixing of colors in the vector.
 #' @export
 #'
-#' @examples
 mix.colors <- function(colors) {
   if (length(colors)==1) {return(colors)}
   colors <- color2hex(colors)
@@ -5519,7 +5500,6 @@ StatTimeline <- ggproto("StatTimeline",Stat,
 #'
 #' @param ... arguments passed to base function, plus any of the interactive parameters
 #'
-#' @return
 #' @export
 #'
 #' @examples
@@ -5568,23 +5548,12 @@ GeomInteractiveTimeline <- ggproto("GeomInteractiveTimeline",GeomTimeline,
 #' @eval ggplot2:::rd_aesthetics("geom", "bracket")
 #' @inheritParams ggplot2::geom_segment
 #' @inheritParams ggplot2::geom_text
-#' @param mapping
-#' @param data
-#' @param stat
-#' @param position
-#' @param ...
-#' @param na.rm
 #' @param bracket.width size of bracket edges. Default is `unit(0.75,'char')`.
 #' @param tip The style of bracket to use. Can be one of: `"round", "bare", "square", "ibeam", "arrow", "iarrow", "curly"`. Default is `"round"`.
 #' @param arrow The style of arrow to use, if `tip="arrow"` or `tip="iarrow"`. Default selection is based on `bracket.width`.
 #' @param arrow.fill Fill color to use for closed arrowheads, if `tip="arrow"` or `tip="iarrow"`.
-#' @param lineend
-#' @param linejoin
-#' @param parse
-#' @param check_overlap
 #' @param inherit.aes
 #'
-#' @return
 #' @export
 #'
 #' @examples
@@ -6015,12 +5984,11 @@ makeContent.bracket <- function(x) {
 #' Annotation Ruler
 #'
 #' Add a ruler to the plot, for sizing, eyeballing purposes.
-#' @param units Units to use. Default is `"cm"`. Can be values from [unit::grid()]
+#' @param units Units to use. Default is `"cm"`. Can be values from [grid::unit()]
 #' @param colour Color to use. Default is `"blue"`.
 #' @param size Line size to use. Default is `0.5`.
 #' @param linetype Line type to use. Default is `1`.
 #' @param alpha Alpha to use. Default is `1`.
-#' @return
 #' @export
 #'
 #' @examples
@@ -6161,7 +6129,6 @@ makeContent.ruler <- function(x) {
 #' @return a data frame listing of all objects.
 #' @export
 #'
-#' @examples
 list.gg.items <- function(ggobj,prefix=NULL,depth=1) {
   # ggobj=gg
   get.inheritance <- function(ggproto,name) {
@@ -6253,7 +6220,6 @@ list.gg.items <- function(ggobj,prefix=NULL,depth=1) {
 #' @return the re-ordered factor
 #' @export
 #'
-#' @examples
 fct_reordern <- function(.f, ...) {
   f <- forcats:::check_factor(.f)
   fct_reorder(f,order(order(...)),.fun=first)
@@ -6353,7 +6319,6 @@ convert.dates <- function(data,verbose=FALSE) {
 #' @param mrn vector to be examined.
 #' @param like logical, whether or not to check if the variable _could_ be an MRN. If `FALSE`, it checks strictly. If `TRUE`, will allow for classes other than character, and for whitespaces.
 #' @return Returns logical stating whether or not this variable is an MRN.
-#' @examples
 #' @author Ying Taur
 #' @export
 is.mrn <- function(mrn,like=FALSE) {
@@ -6701,7 +6666,6 @@ log_epsilon_trans_breaks <- function(epsilon) {
 #' @return epsilon value
 #' @export
 #'
-#' @examples
 get_epsilon <- function(x, prob=0.2) {
   if (length(x)==0) {
     return(0)
@@ -7270,7 +7234,6 @@ cox <- function(data, yvar, ... , starttime=NULL,return.split.data=FALSE,return.
 #' @param multi.cutoff P-value threshold for inclusion into the multivariate model (default is `0.25`)
 #' @param formatted returns a formatted regression table (default `TRUE`). Otherwise, return the raw, unformatted regression table (essentially, the output of [broom::tidy()], plus a few additional columns)
 #' @return by default, returns a formatted regression table
-#' @examples
 #' @export
 univariate.cox <- function(data, yvar, ..., starttime=NULL,multi=TRUE,multi.cutoff=0.25,firth=FALSE,formatted=TRUE) {
   yvar <- enquo(yvar)
@@ -7410,7 +7373,6 @@ logit <- function(data, yvar, ... , return.model.obj=FALSE,firth=FALSE,formatted
 #' @param multi.cutoff P-value threshold for inclusion into the multivariate model (default is `0.25`)
 #' @param formatted returns a formatted regression table (default `TRUE`). Otherwise, return the raw, unformatted regression table (essentially, the output of [broom::tidy()], plus a few additional columns)
 #' @return by default, returns a formatted regression table
-#' @examples
 #' @export
 univariate.logit <- function(data, yvar, ..., multi=TRUE,multi.cutoff=0.25,firth=FALSE,formatted=TRUE) {
   yvar <- enquo(yvar)
@@ -7858,9 +7820,9 @@ pluck2_raw <- function(.x,dots,.simplify=TRUE) {
 
 #' Pluck/Hoist 2
 #'
-#' Similar to [purrr::pluck()] and [purrr::hoist()], but with additional accessor methods.
+#' Similar to [purrr::pluck()] and [tidyr::hoist()], but with additional accessor methods.
 #'
-#' Comparison with [purrr::pluck()] and [purrr::hoist()] accessors:
+#' Comparison with [purrr::pluck()] and [tidyr::hoist()] accessors:
 #' * Like: Can use a character or numeric index
 #' * Unlike: Can use purrr-style formula or function that evaluates to logical.
 #' * Unlike: Can supply use logical or vector of integer indexes.
@@ -7872,7 +7834,6 @@ pluck2_raw <- function(.x,dots,.simplify=TRUE) {
 #' @return Retireved list items.
 #' @rdname pluck2
 #' @export
-#' @examples
 pluck2 <- function(.x,...,.simplify=TRUE) {
   dots <- list(...)
   pluck2_raw(.x,dots=dots,.simplify=.simplify)
@@ -8076,7 +8037,6 @@ list.all.exported.functions <- function(remove.reexported=TRUE)  {
 #' @return table describing files and their activity
 #' @export
 #'
-#' @examples
 file_activity_status <- function(paths,wait.time=1)  {
   get_files <- function(paths,tvar) {
     tvar <- enquo(tvar)
@@ -8212,7 +8172,6 @@ run_r_callargs <- function(expr,envir=parent.frame()) {
 #' Change a Shiny element such that label is printed horizontally, instead of vertically.
 #' @param element expression for shiny element to be modified.
 #'
-#' @return
 #' @export
 #'
 #' @examples

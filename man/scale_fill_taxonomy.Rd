@@ -28,6 +28,8 @@ scale_color_taxonomy(
 )
 }
 \arguments{
+\item{...}{other arguments passed to \code{taxonomy_scale()}, such as \code{name}, \code{limits}, \code{expand} or \code{position}.}
+
 \item{data}{tax table to be used for determining colors (passed to \code{\link[=get.taxonomy.colordata]{get.taxonomy.colordata()}}). This
 might be the same data used to generate the ggplot (but can be different).}
 

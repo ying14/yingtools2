@@ -7,7 +7,12 @@
 get_taxonomy_info(phy, pct.cutoff = 0.99)
 }
 \arguments{
-\item{pct.cutoff}{}
+\item{phy}{phyloseq object.}
+
+\item{pct.cutoff}{a taxon is grouped with its parent when it makes up, on average, at least this fraction of the parent's reads. Default is \code{0.99}.}
+}
+\value{
+a data frame with one row per taxon at each level, with abundance and detection statistics and a \code{grouper} column for levels that are essentially equivalent.
 }
 \description{
 For each taxonomy level, calculate statistics across samples. Also provides grouping

@@ -2,9 +2,12 @@
 % Please edit documentation in R/deprecated.R
 \name{get.tax.palette}
 \alias{get.tax.palette}
+\alias{get.tax.legend}
 \title{Create a color palette for taxonomy}
 \usage{
 get.tax.palette(data, unitvar = Species, tax.palette = yt.palette3)
+
+get.tax.legend(tax.palette = yt.palette3, fontsize = 5)
 }
 \arguments{
 \item{data}{taxonomic data, can be \code{\link[phyloseq:phyloseq-class]{phyloseq}}, \code{\link[=get.otu.melt]{get.otu.melt()}} data frame, or \code{\link[=get.tax]{get.tax()}} data frame.}
@@ -12,18 +15,29 @@ get.tax.palette(data, unitvar = Species, tax.palette = yt.palette3)
 \item{unitvar}{the granular column (bare unquoted) by which colors will be assigned. Default is \code{Species}.
 Sometimes you might want to switch to another granular identifer, such as \code{otu}. Depending on the situation.}
 
-\item{tax.palette}{a list of formulas used to assign colors. Each element should take the form: \verb{"<label>" = <true/false expression> ~ <color vector>}. See examples and details.}
+\item{tax.palette}{a list of formulas specifying the palette. Default is \code{\link{yt.palette3}}.}
+
+\item{fontsize}{Font size. Default is 5.}
 }
 \value{
 named vector of colors, which can be used in: \verb{ggplot( ... ) + scale_fill_manual(values = <pal> )}
+
+a ggplot object showing the legend.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#superseded}{\figure{lifecycle-superseded.svg}{options: alt='[Superseded]'}}}{\strong{[Superseded]}}
 Given microbiota data, generate a color palette that can be used in ggplot2 plots.
+
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#superseded}{\figure{lifecycle-superseded.svg}{options: alt='[Superseded]'}}}{\strong{[Superseded]}}
 }
 \details{
 Note that the \code{tax.palette} formula list is evaluated in order, and should probably end in TRUE  (similar to \code{\link[dplyr:case_when]{dplyr::case_when()}}).
 }
+\section{Functions}{
+\itemize{
+\item \code{get.tax.legend()}: Draw the palette as a legend.
+
+}}
 \examples{
 # generate a stacked plot for one subject
 otusub <- cid.phy \%>\% get.otu.melt() \%>\% filter(Patient_ID=="221") \%>\%
