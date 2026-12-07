@@ -7616,8 +7616,7 @@ check_pushover_credentials <- function() {
     cli::cli_abort(
       c(
         "Pushover credentials are missing or empty.",
-        "x" = "Set the following environment variable{?s}:",
-        "i" = "{missing_credentials}"
+        "x" = "Set the following environment variable{?s}: {.envvar {missing_credentials}}"
       ),
       class = "pushover_credentials_error"
     )
