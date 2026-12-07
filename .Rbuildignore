@@ -4,3 +4,4 @@
 ^claude$
 ^\.claude$
 ^attic$
+^CITATION\.cff$

@@ -8,4 +8,16 @@
 \description{
 Useful R Functions by Ying
 }
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/ying14/yingtools2}
+  \item Report bugs at \url{https://github.com/ying14/yingtools2/issues}
+}
+
+}
+\author{
+\strong{Maintainer}: Ying Taur \email{taury@mskcc.org} (\href{https://orcid.org/0000-0002-6601-8284}{ORCID})
+
+}
 \keyword{internal}

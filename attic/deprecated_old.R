@@ -2467,3 +2467,129 @@ cox.old <- function(data, yvar, ... , starttime=NULL, return.split.data=FALSE,ar
   # list(coxph=results,coxphf.F=results2,coxphf.T=results3,
   #      crr=results4,data=d)
 }
+
+
+# Moved from R/yingtools2.R on 2026-12-07 (not exported; only used for personal notifications).
+send.text.message <- function(text,
+                              to=Sys.getenv("TWILIO_DEFAULT_TO"),
+                              from=Sys.getenv("TWILIO_DEFAULT_FROM")) {
+  requireNamespace("twilio")
+  if (to=="" | from=="") {
+    TWILIO_DEFAULT_TO
+    stop("YTError: to use defaults, need TWILIO_DEFAULT_TO and TWILIO_DEFAULT_FROM in the R environment.")
+  }
+
+  # (to, from, body = NULL, media_url = NULL)
+
+  # need these in r_environ:
+  # TWILIO_SID = xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  # TWILIO_TOKEN = xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  # TWILIO_DEFAULT_TO = 123456789
+  # TWILIO_DEFAULT_FROM = 987654321
+  twilio::tw_send_message(to=to,from=from,body=text)
+}
+
+
+# Moved from R/yingtools2.R on 2026-12-07.
+#' @rdname custom_full_join
+#' @export
+custom_inner_join <- function(x,y,by=NULL,
+                              keep=FALSE,
+                              x.pre=function(data,by) data,
+                              y.pre=function(data,by) data,
+                              xy.rows=function(data,cols) data,
+                              xy.compare=function(x,y,col) y) {
+  custom_full_join(x,y,by=by,
+                   keep=keep,
+                   x.pre=x.pre,
+                   y.pre=y.pre,
+                   x.only.expr=function(data) NULL,
+                   y.only.expr=function(data) NULL,
+                   xy.rows=xy.rows,
+                   xy.compare=xy.compare)
+}
+
+# Moved from R/yingtools2.R on 2026-12-07.
+#' @rdname custom_full_join
+#' @export
+custom_left_join <- function(x,y,by=NULL,
+                             keep=FALSE,
+                             x.pre=function(data,by) data,
+                             y.pre=function(data,by) data,
+                             x.only.rows=function(data) data,
+                             xy.rows=function(data,cols) data,
+                             xy.compare=function(x,y,col) y) {
+  custom_full_join(x,y,by=by,
+                   keep=keep,
+                   x.pre=x.pre,
+                   y.pre=y.pre,
+                   x.only.rows=x.only.rows,
+                   y.only.rows=function(data) NULL,
+                   xy.rows=xy.rows,
+                   xy.compare=xy.compare)
+}
+
+# Moved from R/yingtools2.R on 2026-12-07.
+#' @rdname custom_full_join
+#' @export
+custom_right_join <- function(x,y,by=NULL,
+                              keep=FALSE,
+                              x.pre=function(data,by) data,
+                              y.pre=function(data,by) data,
+                              y.only.rows=function(data) data,
+                              xy.rows=function(data,cols) data,
+                              xy.compare=function(x,y,col) y) {
+  custom_full_join(x,y,by=by,
+                   keep=keep,
+                   x.pre=x.pre,
+                   y.pre=y.pre,
+                   x.only.rows=function(data) NULL,
+                   y.only.rows=y.only.rows,
+                   xy.rows=xy.rows,
+                   xy.compare=xy.compare)
+}
+
+# Moved from R/data_release.R on 2026-12-07.
+#' Get git info on all git folders
+#'
+#' `r lifecycle::badge('experimental')`
+#' @param parent.dir path containing all github folders
+#'
+#' @return Table containing data on all git folders
+#' @export
+#'
+#' @examples
+#' \dontrun{
+#' get_gitdir_info("~/R")
+#' }
+get_gitdir_info <- function(parent.dir = ".") {
+  # parent.dir <- "~/R"
+  dirs <- list.dirs(parent.dir,recursive=FALSE)
+  get.status <- function(path) {
+    # path = tbl$path[1]
+    if (length(path)>1) {
+      return(map_chr(path,get.status))
+    }
+    gitdir <- file.path(path,".git")
+    projfile <- file.path(path,paste0(basename(path),".Rproj"))
+    if (!(dir.exists(path) && dir.exists(gitdir) && file.exists(projfile))) {
+      return(NA_character_)
+    }
+    old.dir <- getwd()
+    setwd(path)
+    status <- gitr::gst() %>% paste(collapse="\n")
+    setwd(old.dir)
+    return(status)
+  }
+  tbl <- tibble(path=dirs) %>%
+    mutate(base=basename(dirs),
+           status.text=get.status(path),
+           # branch.uptodate=status.text %like% "branch is up to date",
+           # nothing.to.commit=status.text %like% "nothing to commit",
+           # git.uptodate=branch.uptodate & nothing.to.commit,
+           NULL) %>%
+    filter(!is.na(status.text)) %>%
+    mutate(url=map_chr(path,get_giturl)) %>%
+    select(base,path,git.uptodate,status.text,everything())
+  return(tbl)
+}
