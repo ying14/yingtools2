@@ -36,3 +36,4 @@ A regression table containing results
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}}
 Perform univariate survival, then multivariate on significant variables.
 }
+\keyword{internal}

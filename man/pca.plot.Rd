@@ -23,3 +23,4 @@ Plots PCA from distance matrix data.
 \author{
 Ying Taur
 }
+\keyword{internal}

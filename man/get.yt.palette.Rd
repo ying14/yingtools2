@@ -20,3 +20,4 @@ Get YT Palette
 \author{
 Ying Taur
 }
+\keyword{internal}

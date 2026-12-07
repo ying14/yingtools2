@@ -379,6 +379,7 @@ get_gitrepo <- function(path=".") {
 }
 
 get_giturl <- function(path=".") {
+  rlang::check_installed("gert")
   tryCatch({
     gert::git_remote_list(repo=path)$url
   },error=function(e) {
@@ -430,7 +431,7 @@ upload_git_release <- function(files="release_data",
   # files="/"
   # convert folders to files, make absolute paths
   filelist <- map(files,~{
-    if (R.utils::isAbsolutePath(.x)) {
+    if (fs::is_absolute_path(.x)) {
       path <- .x
     } else {
       path <- file.path(path,.x)

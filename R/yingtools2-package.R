@@ -28,9 +28,13 @@
 #' @importFrom lubridate is.Date is.POSIXct is.POSIXlt is.POSIXt
 #' @importFrom scales percent trans_new pvalue rescale
 #' @importFrom reshape2 dcast melt
-#' @importFrom plyr adply
 #' @importFrom gridExtra arrangeGrob grid.arrange arrangeGrob marrangeGrob
 #' @importFrom lifecycle deprecated
+#' @importFrom methods as is new setGeneric setMethod
+#' @importFrom stats as.dist as.formula dist fisher.test glm kruskal.test median model.matrix prcomp quantile setNames var wilcox.test
+#' @importFrom utils adist combn getFromNamespace getParseData head installed.packages object.size packageVersion write.table
+#' @importFrom grDevices col2rgb colorRampPalette colors dev.off hcl png rgb
+#' @importFrom graphics text
 NULL
 
 

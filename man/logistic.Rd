@@ -53,3 +53,4 @@ logistic(vs~mpg+cyl+disp,data=mtcars)
 \author{
 Ying Taur
 }
+\keyword{internal}

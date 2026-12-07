@@ -60,3 +60,4 @@ This function performs the analysis using the following steps.
 \examples{
 lefse.tbl <- lefse(phy1,class="CDI",subclass="Sex")
 }
+\keyword{internal}

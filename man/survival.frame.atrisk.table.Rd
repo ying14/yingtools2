@@ -25,3 +25,4 @@ survival.frame.atrisk.table(
 \author{
 Ying Taur
 }
+\keyword{internal}

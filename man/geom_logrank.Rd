@@ -13,3 +13,4 @@ Adds the p-value for a log-rank test to a ggplot2 graph.
 \author{
 Ying Taur
 }
+\keyword{internal}
