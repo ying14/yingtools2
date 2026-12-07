@@ -33,6 +33,12 @@ Start of the cleanup toward a public release.
   (dbplyr, devtools, gert, knitr, lazyeval, oneliner, readr, Rtsne, umap) are in Suggests, and those
   functions ask to install them if missing. piggyback is no longer imported.
 
+## New functions
+
+* `pushover_send()` sends a phone notification through the Pushover API (for example when a long
+  analysis finishes). Credentials come from the `PUSHOVER_APP_TOKEN` and `PUSHOVER_USER_KEY` environment
+  variables. Needs the `httr2` package (Suggests).
+
 ## Package metadata
 
 * `DESCRIPTION` uses `Authors@R` (with ORCID) and adds `URL` and `BugReports`.
