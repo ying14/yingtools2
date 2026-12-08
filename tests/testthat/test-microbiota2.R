@@ -10,7 +10,7 @@ test_that("calc.distance works", {
   expect_true(is(d.bray,"dist"))
   d.unifrac <- calc.distance(phy,method="unifrac")
   expect_true(is(d.unifrac,"dist"))
-  d.taxhorn <- calc.distance(phy,method="taxhorn")
+  d.taxhorn <- calc.distance(phy,method="mean.horn")
   expect_true(is(d.taxhorn,"dist"))
 
 })
