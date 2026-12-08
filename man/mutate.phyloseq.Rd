@@ -50,15 +50,16 @@ select_sample_data(phy, ..., verbose = FALSE)
 \description{
 Manipulate \code{phyloseq} object using \code{dplyr}-style commands.
 Operations can be performed on either \code{sample_data} or \code{tax_table},
-and will automatically determine which one to modify (and will error if it can't tell)
+and will automatically determine which one to modify.
 }
 \details{
 In \code{mutate()}, \code{filter()} and \code{select()}, each expression's variables are examined, to see if they should be done in \code{sample_data} or \code{tax_table}.
 If an expression contains variables belonging to both, it will raise an error.
-If an expression does not contain variables that can be ascribed (e.g. a constant like \code{batch="b1"}, or \code{.}), it will raise an error,
-unless (in \code{mutate}) the new column already exists in one of the tables.
-In those cases, use the explicit versions (\code{mutate_sample_data()}, \code{mutate_tax_table()}, \code{filter_sample_data()},
-\code{filter_tax_table()}, \code{select_sample_data()}, \code{select_tax_table()}), which skip this step.
+If an expression does not contain variables that can be ascribed (e.g. a constant like \code{batch="b1"}, or
+\code{str_glue("{x}")}, whose variables are hidden inside a string), it will raise a warning and run the expression on \code{sample_data},
+unless (in \code{mutate}) the new column already exists in one of the tables, in which case it goes to that table.
+To skip this step (and the warning), use the explicit versions (\code{mutate_sample_data()}, \code{mutate_tax_table()}, \code{filter_sample_data()},
+\code{filter_tax_table()}, \code{select_sample_data()}, \code{select_tax_table()}).
 
 \code{mutate} and \code{filter} evaluate each expression in \code{...} one at a time, so a column created by one expression can be used by the next.
 \code{select} evaluates \code{...} as a whole.
@@ -74,6 +75,8 @@ cid.phy \%>\%
          Consistency=="liquid") \%>\%
   select(-taxon,-Genus)
 
-# constants can't be routed, so use the explicit version
+# constants can't be routed: this warns and goes to sample_data
+cid.phy \%>\% mutate(batch="b1")
+# the explicit version does the same without the warning
 cid.phy \%>\% mutate_sample_data(batch="b1")
 }
