@@ -9,9 +9,9 @@ Start of the cleanup toward a public release.
   (e.g. `mutate(g2=paste(Genus,"x"), g3=paste(g2,"y"))`).
 * A `mutate()` expression with no variables (e.g. `mutate(Genus="x")`) now goes to whichever table
   already has that column.
-* Expressions that can't be routed to `sample_data` or `tax_table` now error, with a hint to use
-  `mutate_sample_data()` / `mutate_tax_table()` (or the `filter_` versions). Previously they warned and
-  defaulted to `sample_data`.
+* Expressions that can't be routed to `sample_data` or `tax_table` (e.g. a constant, or
+  `str_glue("{x}")`, whose variables are inside a string) still warn and run on `sample_data`, as before.
+  Use `mutate_sample_data()` / `mutate_tax_table()` (or the `filter_` versions) to skip the warning.
 * `filter_tax_table()` now reports how many samples are left with 0 reads (they are kept unless
   `prune_unused_samples=TRUE`).
 

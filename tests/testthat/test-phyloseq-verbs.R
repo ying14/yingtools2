@@ -13,14 +13,20 @@ test_that("constant mutate on an existing column goes to that table", {
   expect_false("Genus" %in% sample_variables(phy))
 })
 
-test_that("unroutable expressions error and point to the explicit variants", {
-  expect_error(cid.phy %>% mutate(batch="b1"),"mutate_sample_data")
-  keep <- TRUE
-  expect_error(cid.phy %>% filter(keep),"filter_sample_data")
-  # explicit variants still work
-  phy <- cid.phy %>% mutate_sample_data(batch="b1")
+test_that("unroutable expressions warn and go to sample_data", {
+  expect_warning(phy <- cid.phy %>% mutate(batch="b1"),"will perform on sample_data")
   expect_true("batch" %in% sample_variables(phy))
-  phy <- cid.phy %>% filter_sample_data(keep)
+  expect_false("batch" %in% rank_names(phy))
+  # vars hidden inside a glue string can't be routed either
+  expect_warning(phy <- cid.phy %>% mutate(lbl=stringr::str_glue("{Consistency} (x)")),"will perform on sample_data")
+  expect_true("lbl" %in% sample_variables(phy))
+  keep <- TRUE
+  expect_warning(phy <- cid.phy %>% filter(keep),"will perform on sample_data")
+  expect_equal(nsamples(phy),nsamples(cid.phy))
+  # explicit variants don't warn
+  expect_no_warning(phy <- cid.phy %>% mutate_sample_data(batch="b1"))
+  expect_true("batch" %in% sample_variables(phy))
+  expect_no_warning(phy <- cid.phy %>% filter_sample_data(keep))
   expect_equal(nsamples(phy),nsamples(cid.phy))
 })
 

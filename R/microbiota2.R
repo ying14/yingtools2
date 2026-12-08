@@ -470,9 +470,9 @@ add.abundance <- function(phy, ... , denom=NULL) {
 # internal, used for dplyr phyloseq commands
 # return TRUE if expression is for sample_data,
 #        FALSE if expression for tax_table
+# default is for sample_data (with a warning), when the expression has no table vars
 # newvar: name of the column being created (mutate), used when the expression itself has no table vars.
-# verb: "mutate" or "filter", only used to point to the explicit variants in the error message.
-eval_phyloseq_expr <- function(expr,phy,error=TRUE,newvar=NULL,verb="mutate") {
+eval_phyloseq_expr <- function(expr,phy,error=TRUE,newvar=NULL) {
   # eval.phyloseq.expr <- function(expr) {
   expr_label <- as_label(expr)
   vars.used <- all.vars(expr)
@@ -511,8 +511,9 @@ eval_phyloseq_expr <- function(expr,phy,error=TRUE,newvar=NULL,verb="mutate") {
       }
     }
     if (error) {
-      cli_abort(c("YTError: can't tell whether this refers to tax_table or sample_data: {.code {expr_label}}",
-                  "i"="Use {.fn {verb}_sample_data} or {.fn {verb}_tax_table} instead."))
+      # deliberate: e.g. str_glue("{x}") hides its vars inside a string, so default to sample_data rather than fail
+      cli_warn("YTWarning: confusing expression with no vars in tax_table or sample_data: {.code {expr_label}} (will perform on sample_data)")
+      return(TRUE) # do samp
     } else {
       return(NA)
     }
@@ -541,14 +542,15 @@ get_quolist_label <- function(quolist) {
 #'
 #' Manipulate `phyloseq` object using `dplyr`-style commands.
 #' Operations can be performed on either `sample_data` or `tax_table`,
-#' and will automatically determine which one to modify (and will error if it can't tell)
+#' and will automatically determine which one to modify.
 #'
 #' In `mutate()`, `filter()` and `select()`, each expression's variables are examined, to see if they should be done in `sample_data` or `tax_table`.
 #' If an expression contains variables belonging to both, it will raise an error.
-#' If an expression does not contain variables that can be ascribed (e.g. a constant like `batch="b1"`, or `.`), it will raise an error,
-#' unless (in `mutate`) the new column already exists in one of the tables.
-#' In those cases, use the explicit versions (`mutate_sample_data()`, `mutate_tax_table()`, `filter_sample_data()`,
-#' `filter_tax_table()`, `select_sample_data()`, `select_tax_table()`), which skip this step.
+#' If an expression does not contain variables that can be ascribed (e.g. a constant like `batch="b1"`, or
+#' `str_glue("{x}")`, whose variables are hidden inside a string), it will raise a warning and run the expression on `sample_data`,
+#' unless (in `mutate`) the new column already exists in one of the tables, in which case it goes to that table.
+#' To skip this step (and the warning), use the explicit versions (`mutate_sample_data()`, `mutate_tax_table()`, `filter_sample_data()`,
+#' `filter_tax_table()`, `select_sample_data()`, `select_tax_table()`).
 #'
 #' `mutate` and `filter` evaluate each expression in `...` one at a time, so a column created by one expression can be used by the next.
 #' `select` evaluates `...` as a whole.
@@ -570,14 +572,16 @@ get_quolist_label <- function(quolist) {
 #'          Consistency=="liquid") %>%
 #'   select(-taxon,-Genus)
 #'
-#' # constants can't be routed, so use the explicit version
+#' # constants can't be routed: this warns and goes to sample_data
+#' cid.phy %>% mutate(batch="b1")
+#' # the explicit version does the same without the warning
 #' cid.phy %>% mutate_sample_data(batch="b1")
 mutate.phyloseq <- function(phy, ..., verbose=FALSE) {
   commands <- quos(...)
   for (i in seq_along(commands)) {
     expr <- commands[i]
     # route against the current phy, so columns created by earlier expressions are recognized
-    use.samp <- eval_phyloseq_expr(expr[[1]],phy,newvar=names(expr),verb="mutate")
+    use.samp <- eval_phyloseq_expr(expr[[1]],phy,newvar=names(expr))
     if (use.samp) {
       phy <- phy %>% mutate_sample_data(!!!expr,verbose=verbose)
     } else {
@@ -631,7 +635,7 @@ filter.phyloseq <- function(phy, ..., prune_unused_taxa=TRUE,prune_unused_sample
   criteria <- quos(...)
   for (i in seq_along(criteria)) {
     expr <- criteria[i]
-    use.samp <- eval_phyloseq_expr(expr[[1]],phy,verb="filter")
+    use.samp <- eval_phyloseq_expr(expr[[1]],phy)
     if (use.samp) {
       phy <- phy %>% filter_sample_data(!!!expr,verbose=verbose,prune_unused_taxa=prune_unused_taxa)
     } else {
