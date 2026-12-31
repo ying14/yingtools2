@@ -24,5 +24,14 @@ test_that("as.mrn() works", {
 })
 
 
-
-
+test_that("pretty_power10() labels powers of 10 correctly", {
+  # exact powers, zero, negative, NA
+  expect_equal(unlist(pretty_power10(c(0,1e4,1e8,1e-3,-1e3,NA),parse=FALSE)),
+               c("0","10^4","10^8","10^-3","-10^3",NA))
+  # a hair below or above a power of 10 (floating point error)
+  expect_equal(pretty_power10(1e8*(1+c(-1e-12,1e-12)),parse=FALSE),c("10^8","10^8"))
+  # breaks after transform and inverse, as ggplot does before labelling
+  tr <- log_epsilon_trans(1e5)
+  breaks <- tr$inverse(tr$transform(10^(5:9)))
+  expect_equal(pretty_power10(breaks,parse=FALSE),paste0("10^",5:9))
+})

@@ -4044,7 +4044,7 @@ pretty_power10 <- function(l,parse=TRUE) {
     logx <- log10(x)
     if (is.wholenumber(logx)) {
       # prevents floating point error stuff
-      logx <- as.integer(logx)
+      logx <- round(logx)
     }
     sci <- paste0(sign,"10^",logx)
     if (parse) {

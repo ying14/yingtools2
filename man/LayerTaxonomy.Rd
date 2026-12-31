@@ -5,7 +5,7 @@
 \alias{LayerTaxonomy}
 \title{LayerTaxonomy}
 \format{
-An object of class \code{LayerTaxonomy} (inherits from \code{Layer}, \code{ggproto}, \code{gg}) of length 2.
+An object of class \code{LayerTaxonomy} (inherits from \code{Layer}, \code{ggproto}, \code{gg}) of length 3.
 }
 \usage{
 LayerTaxonomy
@@ -14,13 +14,13 @@ LayerTaxonomy
 The Layer object for \code{\link[=geom_taxonomy]{geom_taxonomy()}}.
 }
 \details{
-Three things are done here:
+A custom layer is needed because the palette uses taxonomy columns that are not aesthetics (e.g. \code{Phylum}), and
+only the layer has access to the original data and the scales. Two things are done here:
 \enumerate{
-\item If \code{scale_fill} is not specified, the \code{\link[=scale_fill_taxonomy]{scale_fill_taxonomy()}} scale is applied.
-\item The fill aesthetic is converted to a factor, ordered by \code{tax.palette} colors,
-to allow for stacking in the correct order.
-\item If \code{show.ribbon=TRUE}, it ensures \code{group} aesthetic does not vary by \code{x}, and makes sure there
-is exactly one row for every sample (\code{x}/\code{PANEL}) and \code{group}.
+\item \code{setup_layer()}: if a fill scale is not specified, \code{\link[=scale_fill_taxonomy]{scale_fill_taxonomy()}} is added. If
+\code{\link[=scale_fill_taxonomy]{scale_fill_taxonomy()}} was specified without \code{data}, it gets the data and fill column from this layer.
+\item \code{compute_aesthetics()}: the fill column is converted to a factor, in the order of the
+scale's palette, so that taxa are stacked in the correct order.
 }
 }
 \keyword{datasets}

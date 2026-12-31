@@ -1,3 +1,24 @@
+# yingtools2 0.0.2.1
+
+* `pretty_power10()` no longer labels some powers of 10 one too low (e.g. 10^8 shown as 10^7). This happened
+  when floating point error left a break just under the power, as on `log_epsilon_trans()` axes.
+* `phy.collapse.bins()` fixes:
+    * Criteria that evaluate to `NA` now mean "don't collapse". Before, criteria such as `Genus!="Blautia"` could
+      merge unrelated taxa into one unnamed bin.
+    * phyloseq output keeps all samples, in their original order. Before, samples with no reads were dropped, and
+      samples were reordered.
+    * In data frame input, a sample with zero reads no longer causes all taxa to be collapsed together.
+    * Samples with no reads now give a warning. For phyloseq input, they also now count toward `pct.detectable`,
+      `mean.pctseqs` and other stats, so results can differ if you have such samples (e.g. after subsetting taxa).
+* `scale_fill_taxonomy()` can be used without `data` and `fill` in plots with `geom_taxonomy()`, which are then taken from
+  that layer, e.g. `geom_taxonomy() + scale_fill_taxonomy("Bacterial Taxa",tax.palette=pal)`. If `tax.palette` is also
+  left out, the one from `geom_taxonomy()` is used.
+* `scale_fill_taxonomy()` and `scale_color_taxonomy()` now have `name` as the first argument, like other ggplot2 scales.
+  Before, an unnamed title gave an error.
+* `geom_taxonomy()` stacks taxa in the order of the fill scale. The plot data no longer needs taxonomy columns if
+  `scale_fill_taxonomy(data=)` is specified. Plots with more than one `geom_taxonomy()` layer, and fill columns where a value
+  belongs to more than one palette group (e.g. `Genus="unclassified"`), no longer give an error.
+
 # yingtools2 0.0.2.0
 
 Start of the cleanup toward a public release.

@@ -6,7 +6,7 @@
 \usage{
 taxonomy_scale(
   aesthetic,
-  data,
+  data = NULL,
   tax.palette,
   unitvar,
   guide = guide_taxonomy(),
@@ -20,5 +20,6 @@ taxonomy_scale(
 )
 }
 \description{
-Similar to \code{ggplot2:::discrete_scale()}
+Similar to \code{ggplot2:::discrete_scale()}. If \code{data=NULL}, colors are determined later, when
+\code{\link[=geom_taxonomy]{geom_taxonomy()}} provides the data.
 }

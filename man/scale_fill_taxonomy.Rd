@@ -6,8 +6,9 @@
 \title{Taxonomy color scales}
 \usage{
 scale_fill_taxonomy(
+  name = waiver(),
   ...,
-  data,
+  data = NULL,
   tax.palette = bacterial.palette,
   fill = Species,
   aesthetics = "fill",
@@ -17,8 +18,9 @@ scale_fill_taxonomy(
 )
 
 scale_color_taxonomy(
+  name = waiver(),
   ...,
-  data,
+  data = NULL,
   tax.palette = bacterial.palette,
   color = Species,
   aesthetics = "colour",
@@ -28,16 +30,19 @@ scale_color_taxonomy(
 )
 }
 \arguments{
-\item{...}{other arguments passed to \code{taxonomy_scale()}, such as \code{name}, \code{limits}, \code{expand} or \code{position}.}
+\item{name}{title of the legend.}
+
+\item{...}{other arguments passed to \code{taxonomy_scale()}, such as \code{limits}, \code{expand} or \code{position}.}
 
 \item{data}{tax table to be used for determining colors (passed to \code{\link[=get.taxonomy.colordata]{get.taxonomy.colordata()}}). This
-might be the same data used to generate the ggplot (but can be different).}
+might be the same data used to generate the ggplot (but can be different). If not specified, the data from \code{\link[=geom_taxonomy]{geom_taxonomy()}} is used.}
 
-\item{tax.palette}{list of expressions as criteria for the palette (passed to \code{\link[=get.taxonomy.colordata]{get.taxonomy.colordata()}}).}
+\item{tax.palette}{list of expressions as criteria for the palette (passed to \code{\link[=get.taxonomy.colordata]{get.taxonomy.colordata()}}). Default is \code{bacterial.palette}. If
+neither \code{data} nor \code{tax.palette} are specified, the \code{tax.palette} from \code{\link[=geom_taxonomy]{geom_taxonomy()}} is used.}
 
 \item{fill}{the (bare unquoted) column of taxons by which colors will be assigned. This should typically be
 the same as what you specify for \code{aes(fill=xxxxx)}, or at least contain the same values.
-Default is \code{Species} (passed as \code{unitvar} to \code{\link[=get.taxonomy.colordata]{get.taxonomy.colordata()}}).}
+Default is \code{Species} (passed as \code{unitvar} to \code{\link[=get.taxonomy.colordata]{get.taxonomy.colordata()}}). Not used if \code{data} is not specified.}
 
 \item{aesthetics}{The names of the aesthetics that this scale works with. Default is \code{"fill"}}
 
@@ -54,6 +59,9 @@ Discrete scales for taxonomy.
 This is modified from \code{\link[ggplot2:scale_manual]{ggplot2::scale_fill_manual()}}. It runs \code{\link[=get.taxonomy.colordata]{get.taxonomy.colordata()}} to obtain colors.
 If you want zero gap between shades in the legend, \verb{use key_glyph=}\code{\link[=draw_key_polygon_close]{draw_key_polygon_close()}} in the \code{geom} statement,
 which is what \code{\link[=geom_taxonomy]{geom_taxonomy()}} does.
+
+If the plot uses \code{\link[=geom_taxonomy]{geom_taxonomy()}}, you can leave out \code{data} and \code{fill}, and they will be taken from that layer. For other geoms
+(e.g. \code{\link[ggplot2:geom_bar]{ggplot2::geom_col()}}), \code{data} needs to be specified.
 }
 \examples{
 library(tidyverse)
@@ -71,6 +79,11 @@ g <- ggplot(otu,aes(x=otu,y=pctseqs,fill=otu)) +
   scale_y_continuous(trans=log_epsilon_trans(0.01))
 
 g + scale_fill_taxonomy(data=otu,fill=otu)
+
+# with geom_taxonomy, data and fill can be left out
+ggplot(otu,aes(x=sample,y=pctseqs,fill=otu,label=Genus)) +
+  geom_taxonomy() +
+  scale_fill_taxonomy("Bacterial Taxa",tax.palette=bacterial.palette)
 
 # drop unused colors
 g + scale_fill_taxonomy(data=otu,fill=otu,drop=TRUE)

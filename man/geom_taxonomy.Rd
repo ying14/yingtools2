@@ -153,6 +153,7 @@ or other parameters (\code{fit.text}, \code{reflow}, \code{contrast}, \code{labe
 In \code{\link[ggplot2:geom_bar]{ggplot2::geom_col()}}, stacking of individual transformed Y values often leads to strange results.
 Here, the transformed Y totals for each bar is calculated and plotted.
 Fill colors occupy the barspace proportionally.
+\item If a fill scale is not specified, \code{\link[=scale_fill_taxonomy]{scale_fill_taxonomy()}} is added. Taxa are stacked in the order of the palette.
 }
 }
 \section{Aesthetics}{

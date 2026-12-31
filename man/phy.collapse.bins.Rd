@@ -79,6 +79,15 @@ The binning criteria can be defined multiple ways. These variables are available
 \item \code{n.rows} total number of rows for a taxon
 \item \code{current.level} current level being evaluated
 }
+
+Taxonomic ranks can also be used in the criteria, for example to protect a group from being collapsed. Use \code{\%in\%} for this
+(\code{!Genus \%in\% "Blautia"}) instead of \code{!=}. Once a taxon is collapsed past a rank, that rank is \code{NA}, and
+if the criteria are \code{NA}, it is not collapsed any further.
+
+Samples with no reads count toward the number of samples (\code{n.samps}, \code{pct.detectable}, \code{mean.pctseqs}, and so on), with a
+warning. This makes sense if the data was subsetted to certain taxa, but samples that failed sequencing should be removed first.
+Note that data frames can only count samples that have rows in the data; by default, \code{\link[=get.otu.melt]{get.otu.melt()}} removes rows
+with zero reads (use \code{filter.zero=FALSE} to keep them).
 }
 \examples{
 # original phyloseq

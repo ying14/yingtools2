@@ -1042,13 +1042,19 @@ phy.collapse <- function(phy,taxranks=rank_names(phy),keep_otu=FALSE,short_taxa_
 
 
 phy.collapse.base <- function(otudt, taxdt, taxranks, level,
-                              criteria, fillin.levels, return.tax.assignments) {
+                              criteria, fillin.levels, return.tax.assignments,
+                              nsamps = data.table::uniqueN(otudt$sample)) {
   # declare.args(    otudt=get.otu.melt(cid.phy,sample_data=FALSE,tax_data=FALSE) %>% as.data.table(),    taxdt=get.tax(cid.phy) %>% as.data.table(),    taxranks=rank_names(cid.phy),    criteria=quo(max.pctseqs<=0.001 | pct.detectable<=0.005),    level=7,    fillin.levels=FALSE,    yingtools2:::phy.collapse.base)
   requireNamespace("data.table", quietly = TRUE)
   criteria <- enquo(criteria)
   otudt <- data.table::as.data.table(otudt)
   taxdt <- data.table::as.data.table(taxdt)
-  nsamps <- data.table::uniqueN(otudt$sample)
+  # nsamps includes samples with no reads, which may have no rows in otudt
+  n.zero <- nsamps - data.table::uniqueN(otudt$sample[which(otudt$numseqs > 0)])
+  if (n.zero > 0) {
+    cli_warn(c("YTWarning: {n.zero} sample{?s} {?has/have} no reads.",
+               "i" = "They are kept, and count toward the criteria (e.g. {.code pct.detectable}). Remove them first if that is not intended."))
+  }
   allranks <- c(taxranks, "strain")
   subscript <- function(x, i) {
     paste(x, i, sep = "_")
@@ -1098,7 +1104,8 @@ phy.collapse.base <- function(otudt, taxdt, taxranks, level,
     tt <- inject(
       ss
       [, .(!!!calcs), by = by1]
-      [, `:=`((collapse_var), !!quo_squash(criteria))]
+      # NA criteria (e.g. Genus!="x" once Genus is collapsed) means don't collapse
+      [, `:=`((collapse_var), coalesce(!!quo_squash(criteria), FALSE))]
       [, `:=`(n.collapse = sum(!!sym(collapse_var)), nrows = .N), by = parent.groups]
       [, `:=`((collapse_var), !!sym(collapse_var) & (n.collapse > 1) & (!is.na(!!parent)))]
       [, `:=`(!!!new.tax.var.exprs)]
@@ -1200,6 +1207,15 @@ phy.collapse.bins <- function(x,...) UseMethod("phy.collapse.bins")
 #'
 #'   * `current.level` current level being evaluated
 #'
+#' Taxonomic ranks can also be used in the criteria, for example to protect a group from being collapsed. Use `%in%` for this
+#' (`!Genus %in% "Blautia"`) instead of `!=`. Once a taxon is collapsed past a rank, that rank is `NA`, and
+#' if the criteria are `NA`, it is not collapsed any further.
+#'
+#' Samples with no reads count toward the number of samples (`n.samps`, `pct.detectable`, `mean.pctseqs`, and so on), with a
+#' warning. This makes sense if the data was subsetted to certain taxa, but samples that failed sequencing should be removed first.
+#' Note that data frames can only count samples that have rows in the data; by default, [get.otu.melt()] removes rows
+#' with zero reads (use `filter.zero=FALSE` to keep them).
+#'
 #' @param phy [`phyloseq`][`phyloseq::phyloseq-class`] object to be collapsed
 #' @param level number of tax levels to evaluate and collapse by, starting with `otu` and moving up. For instance, `level=4` means collapse at `otu`, `Species`, `Genus`, `Family`.
 #' @param fillin.levels Whether or not to fill in `NA` values with the collapsed taxa name. Default is `FALSE`.
@@ -1243,13 +1259,16 @@ phy.collapse.bins.phyloseq <- function(phy,
   taxdt <- get.tax(phy) %>% data.table::as.data.table()
   objset <- phy.collapse.base(otudt=otudt,taxdt=taxdt,taxranks=taxranks,level=level,
                               criteria=!!criteria,fillin.levels=fillin.levels,
-                              return.tax.assignments=return.tax.assignments)
+                              return.tax.assignments=return.tax.assignments,
+                              nsamps=nsamples(phy))
   if (return.tax.assignments) {
     return(objset)
   }
   new.tax <- objset$tax %>% as_tibble()
+  # factor + drop: keep all samples (even if no reads), in the original order
   new.otu <- objset$otu %>%
-    data.table::dcast.data.table(formula=otu ~ sample,value.var="numseqs",fill=0) %>%
+    mutate(sample=factor(sample,levels=sample_names(phy))) %>%
+    data.table::dcast.data.table(formula=otu ~ sample,value.var="numseqs",fill=0,drop=c(TRUE,FALSE)) %>%
     as_tibble()
   # new.otu <- new.otu %>% as_tibble() %>% pivot_wider(id_cols=otu,names_from=sample,values_from=numseqs,values_fn = sum,values_fill=0)
   new.phy <- phyloseq(set.otu(new.otu),set.tax(new.tax),sample_data(phy,errorIfNULL=FALSE))
@@ -1326,7 +1345,8 @@ phy.collapse.bins.data.frame <- function(data,
   # otudt <- data %>% select(otu,sample,numseqs,pctseqs) %>% data.table::as.data.table()
   otudt <- data %>% select(otu, sample, numseqs) %>%
     group_by(sample) %>%
-    mutate(pctseqs=numseqs/sum(numseqs)) %>%
+    # avoid 0/0 in samples with no reads
+    mutate(pctseqs=ifelse(numseqs==0,0,numseqs/sum(numseqs))) %>%
     ungroup() %>%
     data.table::as.data.table()
   # sampdt <- samp %>% data.table::as.data.table()
@@ -2472,6 +2492,7 @@ draw_key_polygon_close <- function(data, params, size) {
 #' In [ggplot2::geom_col()], stacking of individual transformed Y values often leads to strange results.
 #' Here, the transformed Y totals for each bar is calculated and plotted.
 #' Fill colors occupy the barspace proportionally.
+#' 3. If a fill scale is not specified, [scale_fill_taxonomy()] is added. Taxa are stacked in the order of the palette.
 #' @eval ggplot2:::rd_aesthetics("geom", "taxonomy")
 #' @inheritParams ggplot2::layer
 #' @inheritParams ggplot2::geom_col
@@ -2876,27 +2897,35 @@ makeContent.taxfittexttree <- function(x) {
 #' StatTaxonomy
 #'
 #' The stat object for taxonomy data. This allows for transformed Y-axis.
+#'
+#' If `show.ribbon=TRUE`, it also ensures that `group` does not vary by `x`, and that there
+#' is exactly one row for every sample (`x`) and `group`.
 #' @export
 StatTaxonomy <- ggproto("StatTaxonomy",Stat,
                         required_aes = c("x", "y"),
-                        compute_panel = function(self, data, scales, show.ribbon) {
+                        compute_panel = function(self, data, scales, show.ribbon = FALSE) {
                           # Y-transformed abundances do not stack correctly.
                           # this is a trick to alter abundances such that they display to
                           # the correct total abundance.
                           inv <- scales$y$trans$inverse
                           trans <- scales$y$trans$transform
-                          newdata <- data %>%
+                          newdata <- data %>% mutate(reads=inv(y))
+                          if (show.ribbon) {
+                            group.vars <- names(data) %>% setdiff(c("x","y","group","PANEL"))
+                            newdata <- newdata %>%
+                              group_by(PANEL,x,!!!syms(group.vars)) %>%
+                              summarize(reads=sum(reads),.groups="drop") %>%
+                              complete(nesting(x,PANEL),nesting(!!!syms(group.vars)),fill=list(reads=0)) %>%
+                              group_by(!!!syms(group.vars)) %>%
+                              mutate(group=cur_group_id()) %>%
+                              ungroup()
+                          }
+                          newdata <- newdata %>%
                             group_by(x,PANEL) %>%
-                            mutate(reads=inv(y),
-                                   totalreads=sum(reads),
-                                   pctseqs=reads/totalreads) %>%
+                            mutate(totalreads=sum(reads),
+                                   y=trans(totalreads)*reads/totalreads) %>%
                             ungroup() %>%
-                            mutate(height=trans(totalreads),
-                                   tr.height=height*pctseqs,
-                                   new.reads=inv(tr.height),
-                                   y=trans(new.reads)) %>%
                             select(all_of(names(data)))
-                          # data2 <- ggproto_parent(StatIdentity, self)$compute_layer(newdata, params, layout)
                           return(newdata)
                         })
 
@@ -2905,62 +2934,53 @@ StatTaxonomy <- ggproto("StatTaxonomy",Stat,
 #'
 #' The Layer object for [geom_taxonomy()].
 #'
-#' Three things are done here:
-#' 1. If `scale_fill` is not specified, the [scale_fill_taxonomy()] scale is applied.
-#' 2. The fill aesthetic is converted to a factor, ordered by `tax.palette` colors,
-#' to allow for stacking in the correct order.
-#' 3. If `show.ribbon=TRUE`, it ensures `group` aesthetic does not vary by `x`, and makes sure there
-#' is exactly one row for every sample (`x`/`PANEL`) and `group`.
+#' A custom layer is needed because the palette uses taxonomy columns that are not aesthetics (e.g. `Phylum`), and
+#' only the layer has access to the original data and the scales. Two things are done here:
+#' 1. `setup_layer()`: if a fill scale is not specified, [scale_fill_taxonomy()] is added. If
+#' [scale_fill_taxonomy()] was specified without `data`, it gets the data and fill column from this layer.
+#' 2. `compute_aesthetics()`: the fill column is converted to a factor, in the order of the
+#' scale's palette, so that taxa are stacked in the correct order.
 #' @export
 LayerTaxonomy <- ggproto("LayerTaxonomy",ggplot2:::Layer,
-                         compute_aesthetics = function (self, data, plot) {
-
+                         setup_layer = function(self, data, plot) {
+                           # parent determines computed_mapping
+                           data <- ggproto_parent(ggplot2:::Layer, self)$setup_layer(data, plot)
+                           fill <- self$computed_mapping$fill
+                           if (is.null(fill)) {
+                             return(data)
+                           }
                            tax.palette <- self$geom_params$tax.palette
-                           drop <- self$geom_params$drop
-                           aesthetics <- self$computed_mapping
-
-                           already_has_scale_fill <- any(map_lgl(plot$scales$scales, ~any(.x[["aesthetics"]]=="fill")))
-                           unitvar <- aesthetics$fill
-                           # if scale not already specified, add scale_fill_taxonomy using tax.palette
-                           if (!already_has_scale_fill && !is.null(tax.palette) && ("fill" %in% names(aesthetics))) {
-                             tax_scale <- scale_fill_taxonomy(data=data,
-                                                              tax.palette=tax.palette,
-                                                              drop=drop,
-                                                              fill=!!unitvar)
-                             plot$scales$scales <- c(plot$scales$scales,list(tax_scale))
+                           # note that plot is a copy made by ggplot_build(), so modifying scales here
+                           # does not affect the original plot.
+                           if (is.null(plot$scales$get_scales("fill")) && !is.null(tax.palette)) {
+                             plot$scales$add(scale_fill_taxonomy(drop=self$geom_params$drop))
                            }
-                           # check for tax.palette in scales, and factorize using that.
-                           pal <- map(plot$scales$scales,~{
-                             is.fill <- "fill" %in% .x[["aesthetics"]]
-                             has.tax.palette <- !is.null(.x[["tax.palette"]])
-                             if (is.fill && has.tax.palette) {
-                               return(.x[["tax.palette"]])
-                             } else {
-                               return(NULL)
-                             }
-                           }) %>% compact() %>% first()
-                           if (!is.null(pal)) {
-                             tax.colors <- get.taxonomy.colordata(data, tax.palette = pal, unitvar = !!unitvar)
-                             tax.factor <- tax.colors %>% filter(!is.na(unit)) %>%
-                               arrange(name,unit)
-                             data <- data %>% mutate(!!unitvar:=factor(!!unitvar,levels=tax.factor$unit))
+                           scale <- plot$scales$get_scales("fill")
+                           if (inherits(scale,"ScaleTaxonomy") && scale$data.from.layer) {
+                             scale$tax.palette <- scale$tax.palette %||% tax.palette %||% bacterial.palette
+                             scale$add_taxonomy(data, unitvar=get_fill_column(fill))
                            }
-                           newdata <- ggproto_parent(ggplot2:::Layer, self)$compute_aesthetics(data,plot)
-                           # if show.ribbon=TRUE, fix data:
-                           # 1. make sure group respresents taxa and does not correspond to x
-                           # 2. make sure there is exactly one row for every group and sample
-                           if (self$geom_params$show.ribbon) {
-                             group.vars <- names(newdata) %>% setdiff(c("x","y","group","PANEL"))
-                             newdata <- newdata %>%
-                               group_by(PANEL,x,!!!syms(group.vars)) %>%
-                               summarize(y=sum(y),
-                                         .groups="drop") %>%
-                               complete(nesting(x,PANEL),nesting(!!!syms(group.vars)),fill=list(y=0))
-                             #group aesthetic corrected:
-                             newdata$group <- ggplot2:::id(newdata[group.vars],drop=TRUE)
+                           data
+                         },
+                         compute_aesthetics = function(self, data, plot) {
+                           # done here and not in setup_layer(), because it would change the order of facets.
+                           fill <- self$computed_mapping$fill
+                           scale <- plot$scales$get_scales("fill")
+                           if (!is.null(fill) && inherits(scale,"ScaleTaxonomy")) {
+                             fill <- get_fill_column(fill)
+                             data <- data %>% mutate(!!fill:=scale$order_taxa(!!fill))
                            }
-                           newdata
+                           ggproto_parent(ggplot2:::Layer, self)$compute_aesthetics(data, plot)
                          })
+
+
+# used within LayerTaxonomy. Get the column from the fill mapping, as a symbol.
+get_fill_column <- function(fill) {
+  if (!rlang::quo_is_symbol(fill)) {
+    cli_abort("YTError: in {.fn geom_taxonomy}, fill should be a column name, not {.code {as_label(fill)}}")
+  }
+  rlang::quo_get_expr(fill)
+}
 
 
 #' Taxonomy color scales
@@ -2970,17 +2990,22 @@ LayerTaxonomy <- ggproto("LayerTaxonomy",ggplot2:::Layer,
 #' This is modified from [ggplot2::scale_fill_manual()]. It runs [get.taxonomy.colordata()] to obtain colors.
 #' If you want zero gap between shades in the legend, `use key_glyph=`[draw_key_polygon_close()] in the `geom` statement,
 #' which is what [geom_taxonomy()] does.
+#'
+#' If the plot uses [geom_taxonomy()], you can leave out `data` and `fill`, and they will be taken from that layer. For other geoms
+#' (e.g. [ggplot2::geom_col()]), `data` needs to be specified.
 #' @inheritParams get.taxonomy.colordata
-#' @param ... other arguments passed to `taxonomy_scale()`, such as `name`, `limits`, `expand` or `position`.
+#' @param name title of the legend.
+#' @param ... other arguments passed to `taxonomy_scale()`, such as `limits`, `expand` or `position`.
 #' @param aesthetics The names of the aesthetics that this scale works with. Default is `"fill"`
 #' @param guide function used to create a guide. Default is `guide_taxonomy(keywidth = 3)`.
 #' @param drop Should unused factor levels be omitted from the scale? The default, `TRUE`, uses the levels that appear in the data; `FALSE` uses all the levels in the factor.
 #' @param data tax table to be used for determining colors (passed to [get.taxonomy.colordata()]). This
-#' might be the same data used to generate the ggplot (but can be different).
-#' @param tax.palette list of expressions as criteria for the palette (passed to [get.taxonomy.colordata()]).
+#' might be the same data used to generate the ggplot (but can be different). If not specified, the data from [geom_taxonomy()] is used.
+#' @param tax.palette list of expressions as criteria for the palette (passed to [get.taxonomy.colordata()]). Default is `bacterial.palette`. If
+#' neither `data` nor `tax.palette` are specified, the `tax.palette` from [geom_taxonomy()] is used.
 #' @param fill the (bare unquoted) column of taxons by which colors will be assigned. This should typically be
 #' the same as what you specify for `aes(fill=xxxxx)`, or at least contain the same values.
-#' Default is `Species` (passed as `unitvar` to [get.taxonomy.colordata()]).
+#' Default is `Species` (passed as `unitvar` to [get.taxonomy.colordata()]). Not used if `data` is not specified.
 #' @param na.value The aesthetic value to use for missing (`NA`) values
 #' @export
 #' @examples
@@ -2999,6 +3024,11 @@ LayerTaxonomy <- ggproto("LayerTaxonomy",ggplot2:::Layer,
 #'   scale_y_continuous(trans=log_epsilon_trans(0.01))
 #'
 #' g + scale_fill_taxonomy(data=otu,fill=otu)
+#'
+#' # with geom_taxonomy, data and fill can be left out
+#' ggplot(otu,aes(x=sample,y=pctseqs,fill=otu,label=Genus)) +
+#'   geom_taxonomy() +
+#'   scale_fill_taxonomy("Bacterial Taxa",tax.palette=bacterial.palette)
 #'
 #' # drop unused colors
 #' g + scale_fill_taxonomy(data=otu,fill=otu,drop=TRUE)
@@ -3027,8 +3057,9 @@ LayerTaxonomy <- ggproto("LayerTaxonomy",ggplot2:::Layer,
 #'         legend.key.spacing.y=unit(0.5,"lines"),
 #'         legend.key.size=unit(0.8,"lines")) +
 #'   labs(fill="Bacterial Taxa")
-scale_fill_taxonomy <- function(...,
-                                data,
+scale_fill_taxonomy <- function(name = waiver(),
+                                ...,
+                                data = NULL,
                                 tax.palette = bacterial.palette,
                                 fill = Species,
                                 aesthetics = "fill",
@@ -3036,7 +3067,11 @@ scale_fill_taxonomy <- function(...,
                                 drop = FALSE,
                                 na.value = "grey50") {
   fill <- ensym(fill)
-  taxonomy_scale(aesthetic=aesthetics,
+  if (is.null(data) && missing(tax.palette)) {
+    # use tax.palette from geom_taxonomy
+    tax.palette <- NULL
+  }
+  taxonomy_scale(aesthetic=aesthetics, name=name,
                  data=data, tax.palette=tax.palette, unitvar=!!fill,
                  ..., guide = guide, drop = drop, na.value = na.value)
 }
@@ -3045,8 +3080,9 @@ scale_fill_taxonomy <- function(...,
 
 #' @rdname scale_fill_taxonomy
 #' @export
-scale_color_taxonomy <- function(...,
-                                 data,
+scale_color_taxonomy <- function(name = waiver(),
+                                 ...,
+                                 data = NULL,
                                  tax.palette = bacterial.palette,
                                  color = Species,
                                  aesthetics = "colour",
@@ -3054,7 +3090,11 @@ scale_color_taxonomy <- function(...,
                                  drop = FALSE,
                                  na.value = "grey50") {
   color <- ensym(color)
-  taxonomy_scale(aesthetic=aesthetics,
+  if (is.null(data) && missing(tax.palette)) {
+    # use tax.palette from geom_taxonomy
+    tax.palette <- NULL
+  }
+  taxonomy_scale(aesthetic=aesthetics, name=name,
                  data=data, tax.palette=tax.palette, unitvar=!!color,
                  ..., guide = guide, drop = drop, na.value = na.value)
 }
@@ -3063,10 +3103,11 @@ scale_color_taxonomy <- function(...,
 
 #' Taxonomy scale constructor
 #'
-#' Similar to `ggplot2:::discrete_scale()`
+#' Similar to `ggplot2:::discrete_scale()`. If `data=NULL`, colors are determined later, when
+#' [geom_taxonomy()] provides the data.
 #' @export
 taxonomy_scale <- function(aesthetic,
-                           data, tax.palette, unitvar,
+                           data = NULL, tax.palette, unitvar,
                            guide=guide_taxonomy(),
                            drop = FALSE,
                            na.value="grey50",
@@ -3076,61 +3117,78 @@ taxonomy_scale <- function(aesthetic,
                            position="left",
                            limits = NULL) {
   unitvar <- ensym(unitvar)
-  if (is(data,"phyloseq") | is(data,"taxonomyTable")) {
-    data <- get.tax(data)
-  }
-  tax.colors <- get.taxonomy.colordata(data=data, tax.palette = tax.palette, unitvar = !!unitvar)
-  values <- tax.colors$color
-  breaks <- tax.colors$unit
-  labels <- tax.colors$name
-  # should be TRUE
-  if (is.vector(values) &&
-      is.null(names(values)) &&
-      # !ggplot2:::is.waive(breaks) &&   ## for ggplot2 4.0 compatibility
-      !is.null(breaks) &&
-      !is.function(breaks)) {
-    # should be TRUE
-    if (length(breaks) <= length(values)) {
-      names(values) <- breaks
-    }
-    else {
-      names(values) <- breaks[1:length(values)]
-    }
-  }
-  pal <- function(n) {
-    if (n > length(values)) {
-      cli::cli_abort("Insufficient values in manual scale. {n} needed but only {length(values)} provided.")
-    }
-    values
-  }
-  aesthetics <- standardise_aes_names(aesthetic)
-  ggplot2:::check_breaks_labels(breaks, labels)
-  if (!is.function(limits) && (length(limits) > 0) && !is.discrete(limits)) {
+  if (!is.function(limits) && (length(limits) > 0) && !(is.character(limits) || is.factor(limits))) {
     cli::cli_warn(c("Continuous limits supplied to discrete scale.",
                     i = "Did you mean {.code limits = factor(...)} or {.fn scale_*_continuous}?"))
   }
   position <- arg_match0(position, c("left", "right", "top", "bottom"))
-  if (is.null(breaks) && all(!is_position_aes(aesthetics))) {
-    guide <- "none"
+  scale <- ggproto(NULL, ScaleTaxonomy,
+                   call = match.call(),
+                   aesthetics = standardise_aes_names(aesthetic),
+                   range = scales::DiscreteRange$new(),
+                   limits = limits,
+                   na.value = na.value,
+                   na.translate = na.translate,
+                   expand = expand,
+                   name = name,
+                   drop = drop,
+                   guide = guide,
+                   tax.palette = tax.palette,
+                   data.from.layer = is.null(data),
+                   position = position)
+  if (!is.null(data)) {
+    scale$add_taxonomy(data, unitvar=unitvar)
   }
-  ggproto(NULL, ScaleDiscrete,
-          call = match.call(),
-          aesthetics = aesthetics,
-          scale_name = "manual",
-          palette = pal,
-          range = scales::DiscreteRange$new(),
-          limits = limits,
-          na.value = na.value,
-          na.translate = na.translate,
-          expand = expand,
-          name = name,
-          breaks = breaks,
-          labels = labels,
-          drop = drop,
-          guide = guide,
-          tax.palette=tax.palette,
-          position = position)
+  return(scale)
 }
+
+
+#' ScaleTaxonomy
+#'
+#' The Scale object for [scale_fill_taxonomy()] and [scale_color_taxonomy()].
+#'
+#' This is a discrete scale that can be created without data. Colors, breaks, and labels are determined when
+#' `add_taxonomy()` is run, either right away (if `data` was specified), or by [LayerTaxonomy] when the plot is built.
+#' @export
+ScaleTaxonomy <- ggproto("ScaleTaxonomy",ScaleDiscrete,
+                         scale_name = "manual",
+                         tax.palette = NULL,
+                         # output of get.taxonomy.colordata()
+                         tax.colors = NULL,
+                         # TRUE if data was not specified, and should come from geom_taxonomy()
+                         data.from.layer = FALSE,
+                         palette = function(n) {
+                           cli_abort(c("YTError: taxonomy scale needs data to determine colors.",
+                                       "i" = "Specify {.arg data} (e.g. {.code scale_fill_taxonomy(data=otu,fill=otu)}), or use {.fn geom_taxonomy}."))
+                         },
+                         add_taxonomy = function(self, data, unitvar) {
+                           tax.colors <- get.taxonomy.colordata(data=data, tax.palette=self$tax.palette, unitvar=!!unitvar)
+                           if (!is.null(self$tax.colors)) {
+                             # more than one geom_taxonomy() layer: add taxa not already there
+                             tax.colors <- list(self$tax.colors,tax.colors) %>%
+                               map(~mutate(.x,unit=as.character(unit))) %>%
+                               bind_rows() %>%
+                               distinct(name,color,unit,.keep_all=TRUE)
+                           }
+                           values <- setNames(tax.colors$color,tax.colors$unit)
+                           self$tax.colors <- tax.colors
+                           self$breaks <- tax.colors$unit
+                           self$labels <- tax.colors$name
+                           self$palette <- function(n) {
+                             if (n > length(values)) {
+                               cli::cli_abort("Insufficient values in manual scale. {n} needed but only {length(values)} provided.")
+                             }
+                             values
+                           }
+                         },
+                         order_taxa = function(self, x) {
+                           # convert to factor, sorted by palette group, then by taxon.
+                           taxa <- tibble(unit=unique(x)) %>%
+                             filter(!is.na(unit)) %>%
+                             mutate(name=self$tax.colors$name[match(unit,self$tax.colors$unit)]) %>%
+                             arrange(name,unit)
+                           factor(x,levels=taxa$unit)
+                         })
 
 
 

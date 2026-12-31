@@ -13,4 +13,8 @@ StatTaxonomy
 \description{
 The stat object for taxonomy data. This allows for transformed Y-axis.
 }
+\details{
+If \code{show.ribbon=TRUE}, it also ensures that \code{group} does not vary by \code{x}, and that there
+is exactly one row for every sample (\code{x}) and \code{group}.
+}
 \keyword{datasets}
