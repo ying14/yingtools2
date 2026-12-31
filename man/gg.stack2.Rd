@@ -37,6 +37,7 @@ Makes use of \code{\link[=patchwork-package]{patchwork}} package to align. The p
 manually adjusted widths to perform the aligment.
 }
 \examples{
+library(tidyverse)
 g1 <- ggplot(mtcars,aes(x=mpg,y=disp,color=factor(cyl))) + geom_point()
 g2 <- ggplot(mtcars,aes(x=mpg,y=wt,fill=factor(cyl))) + geom_col() + scale_fill_discrete("Number of Cylinders")
 g3 <- ggplot(mtcars,aes(x=mpg,y=wt,label=cyl,fill=factor(cyl))) + geom_label()

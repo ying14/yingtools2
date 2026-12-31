@@ -13,6 +13,7 @@ inline(..., padding = "5px")
 Change a Shiny element such that label is printed horizontally, instead of vertically.
 }
 \examples{
+library(shiny)
 inline(textInput("text1","text input"),
        numericInput("number1","number input",value=1))
 }

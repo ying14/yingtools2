@@ -13,6 +13,7 @@ timeit(expr)
 Times each step of code.
 }
 \examples{
+library(tidyverse)
 timeit(1+2)
 timeit({
   mt <- mtcars \%>\%

@@ -40,10 +40,10 @@ num <- 1:10
 dates <- Sys.Date() + 1:10
 fct <- as.factor(chr)
 fct.rev <- fct_rev(fct)
-lgl <- c(T,T,F,F,T,T,T,F,F,T)
-lst <- as.list(df)
+lgl <- c(TRUE,TRUE,FALSE,FALSE,TRUE,TRUE,TRUE,FALSE,FALSE,TRUE)
 mat <- as.matrix(mtcars)
 df <- mtcars \%>\% rownames_to_column("car")
+lst <- as.list(df)
 df.dup <- bind_rows(df,df)
 df.sort <- df \%>\% arrange(mpg)
 df.partrows <- df \%>\% slice(1:6)

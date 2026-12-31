@@ -28,9 +28,10 @@ When graphing a continuous measure, this transformation is useful if you need to
 into a particular space. You can play with parameters to get the transformation just how you want it.
 }
 \examples{
-#Example: WBC. Values between 0.2 and 10 take up 80\% of the space. Values outside of that de-emphasized.
+library(tidyverse)
+# Example: WBC. Values between 0.2 and 10 take up 80\% of the space. Values outside of that de-emphasized.
 wbc <- seq(0,20,by=0.1)
-wbc.logist <- trans.logistic(wbc,inner.range=c(0.2,10))
+wbc.logist <- logistic_trans(0.2,10)$transform(wbc)
 ggplot(data.frame(wbc,wbc.logist)) + geom_point(aes(x=wbc,y=wbc.logist))
 data <- tibble(wbc=seq(0,20,by=0.01))
 ggplot(data,aes(x=wbc,y=wbc)) + geom_point() + expand_limits(y=0) +

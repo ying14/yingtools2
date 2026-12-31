@@ -37,9 +37,9 @@ which can only read Newick trees without singleton branches. This uses read.newi
 (3) All nodes are labeled.
 }
 \examples{
+library(tidyverse)
 library(ggtree)
-library(ggplot)
-t <- tribble (
+t <- tribble(
   ~Superkingdom,  ~Phylum,          ~Class,                ~Order,               ~Family,               ~Genus,                   ~Species,
   "Bacteria",     "Firmicutes",     "Bacilli",             "Lactobacillales",    "Enterococcaceae",     "Enterococcus",           "Enterococcus faecium",
   "Bacteria",     "Firmicutes",     "Bacilli",             "Lactobacillales",    "Streptococcaceae",    "Streptococcus",          "Streptococcus salivarius",

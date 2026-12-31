@@ -16,6 +16,7 @@ modified phyloseq, with \code{refseq()} as \code{taxa_names()}.
 Sets \code{taxa_names(phy)} to be \code{refseq(phy)}, if it exists.
 }
 \examples{
+library(phyloseq)
 new.phy <- phy.use.refseq.as.taxanames(cid.phy)
 head(taxa_names(cid.phy),3)
 head(taxa_names(new.phy),3)

@@ -40,5 +40,6 @@ Search a text vector and highlight the hits with HTML color.
 Note that overlapping regex hits will be colored by mixing the assigned colors together.
 }
 \examples{
+library(tidyverse)
 highlight_grep(sentences[1:3],"red"="the","blue"="background|planks","green"="depth|back|sheet")
 }

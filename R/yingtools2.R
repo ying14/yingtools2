@@ -103,6 +103,7 @@
 #' Shorthand operator for finding a regex pattern.
 #' @export
 #' @examples
+#' library(tidyverse)
 #' sentences %find% "fish"
 `%find%` <- function(x,...) {
   UseMethod("%find%",x)
@@ -656,6 +657,7 @@ cut2 <- function(x,lower,upper,n.quantiles,percentiles,n.splits,lvls,rename.lvls
 #' @export
 #'
 #' @examples
+#' library(tidyverse)
 #' str_split_equal_parts(sentences,4)
 str_split_equal_parts <- function(char,nparts=2,sep=" ",collapse="\n")  {
   # declare.args(char="Staphylococcus aureus",str_split_equal_parts)
@@ -1241,6 +1243,7 @@ is.one.to.one <- function(x,y) {
 #' @rdname lookahead
 #' @export
 #' @examples
+#' library(tidyverse)
 #' txt <- c(" b    a      ",
 #'          "  b   a      ",
 #'          "   b  a      ",
@@ -1376,11 +1379,8 @@ regex_look_assertion <- function(base,
 #'
 #' @return a modified form of `text` is returned.
 #' @examples
+#' library(tidyverse)
 #' highlight_text(sentences,"the")
-#'
-#' d <- tibble(sentences) %>%
-#'   mutate(sentences=highlight_html(sentences,"the"))
-#' dt(d)
 #'
 #' \dontrun{
 #' d <- tibble(sentences) %>%
@@ -1431,6 +1431,7 @@ highlight_html <- function(text,pattern,color="red",ignore_case=TRUE) {
 #'
 #' @export
 #' @examples
+#' library(tidyverse)
 #' highlight_grep(sentences[1:3],"red"="the","blue"="background|planks","green"="depth|back|sheet")
 highlight_grep <- function(text, ... ,
                            ignore_case=TRUE,
@@ -1818,6 +1819,7 @@ regex.widget <- function(vec, ... ,
 #' @param first.hit.only If `TRUE`, will only show first hit (which is a true coalesce). Default is `FALSE`, which concatenates all hits.
 #' @return A vector of same length as the indicators, displaying variable names that were `TRUE`
 #' @examples
+#' library(tidyverse)
 #' cid.patients %>%
 #'   mutate(antibiotics=coalesce_indicators(vanco_iv,betalactam,fluoroquinolone,metronidazole)) %>%
 #'   count(antibiotics,sort=TRUE)
@@ -1864,6 +1866,7 @@ coalesce_indicators <- function(...,else.value=NA_character_,first.hit.only=FALS
 #' @return A character vector of same length as the variables, displaying variable names plus values.
 #' @export
 #' @examples
+#' library(tidyverse)
 #' cid.patients %>%
 #'   mutate(demographics=coalesce_values(agebmt>60,sex,race)) %>%
 #'   count(demographics,sort=TRUE)
@@ -1905,6 +1908,7 @@ coalesce_values <- function(...,sep="=",collapse="|",omit.na=FALSE) {
 #' @export
 #'
 #' @examples
+#' library(tidyverse)
 #' mtcars %>%
 #'   mutate(ord=ordering(mpg,cyl,qsec,20)) %>%
 #'   count(ord)
@@ -1964,31 +1968,32 @@ ordering <- function(...) {
 #' @param useBytes logical. If TRUE the regex matching is done byte-by-byte rather than character-by-character. Avoids weird locale warnings. (see help for `grep`)
 #' @return A vector consisting of the recoded values of `var`
 #' @examples
+#' bsi <- cid.bsi
 #' # Recode if field matches exactly.
 #' recodes1 <- c("Pseudomonas aeruginosa"="P. aeruginosa","Staphylococcus aureus oxacillin resistant"="MRSA")
-#' bsi$org.short.1 <- recode2(cid.bsi$org.short,recodes1)
+#' bsi$org.short.1 <- recode2(bsi$organism,recodes1)
 #' bsi$org.short.1
 #'
 #' # Recode if there is a regular expression pattern match.
 #' recodes2 <- c("Pseud.+aerug"="P. aeruginosa","oxacill.+resist"="MRSA")
-#' bsi$org.short.2 <- recode2(cid.$org.short,recodes2,regexp=TRUE)
+#' bsi$org.short.2 <- recode2(bsi$organism,recodes2,regexp=TRUE)
 #' bsi$org.short.2
 #'
 #' # Instead of recoding, find and replace text.
 #' recodes3 <- c("Pseudomonas"="P.","Staphylococcus"="S.")
-#' bsi$org.short.3 <- recode2(cid.$org.short,recodes3,replace=TRUE,multi.hits=TRUE)
+#' bsi$org.short.3 <- recode2(bsi$organism,recodes3,replace=TRUE,multi.hits=TRUE)
 #' bsi$org.short.3
 #'
 #' # Recode via regular expressions to merge groups.
 #' recodes4 <- c("enterococcus|staph|streptococcus|cnst|vre"="gram positive",
 #'               "klebs|coli|serrat|pseudo|steno|citro|acinet|enterobact"="gram negative")
-#' bsi$org.short.4 <- recode2(cid.$org.short,recodes4,regexp=TRUE,else.value="Other Bacteria")
+#' bsi$org.short.4 <- recode2(bsi$organism,recodes4,regexp=TRUE,else.value="Other Bacteria")
 #' bsi$org.short.4
 #'
 #' # if recodes are in list object, vectors of possible hits can be listed. This will do the same thing as #4.
 #' recodes5 <- list("gram positive"=c("entero","staph","strep","cnst","vre"),
 #'                  "gram negative"=c("klebs","coli","serrat","pseudo","steno","citro","acinet","enterobact"))
-#' bsi$org.short.5 <- recode2(cid.$org.short,recodes5,regexp=TRUE,else.value="Other Bacteria")
+#' bsi$org.short.5 <- recode2(bsi$organism,recodes5,regexp=TRUE,else.value="Other Bacteria")
 #' bsi$org.short.5
 #' @author Ying Taur
 #' @export
@@ -2207,7 +2212,7 @@ replace.grep.data <- function(data,var,recodes,newvar=NULL,replace.text="",hits.
 #' @param collapse.fn optional function to apply to each element of `hits`, to create an atomic vector Non-hits are ignored.
 #' @return returns the data with the above replacement text and stored hits.
 #' @examples
-#' library(stringr)
+#' library(tidyverse)
 #' data <- tibble(text=stringr::sentences)
 #' recodes <- c("<s-word>"="\\bs[a-z]+","<r-word>"="\\br[a-z]+")
 #' data %>%
@@ -2423,6 +2428,7 @@ irl_dist <- function(irl1,irl2) {
 #' @export
 #'
 #' @examples
+#' library(tidyverse)
 #' re.letter <- "[a-z]+"
 #' re.number <- "[0-9]+"
 #' is.pattern(re.letter)
@@ -2450,6 +2456,7 @@ is.pattern <- function(x) {
 #' @export
 #' @rdname str_locate_all_irl
 #' @examples
+#' library(tidyverse)
 #' text <- stringr::sentences[1:6]
 #' re1 <- "birch|smooth|chicken"
 #' re2 <- "lemons|punch"
@@ -2459,7 +2466,7 @@ is.pattern <- function(x) {
 #' irl3 <- str_locate_all_irl(text,re3,grp="g3")
 #' hits <- irl_pc(irl1,irl2,irl3) %>%
 #'   irl_handle_overlaps(grp=paste(grp,collapse="+"), type="hit")
-#' gaps <- allhits %>% irl_find_gaps(text) %>%
+#' gaps <- hits %>% irl_find_gaps(text) %>%
 #'   irl2df() %>% mutate(type="gap") %>% df2irl()
 #' all <- irl_pc(hits,gaps,sort=TRUE)
 str_locate_all_irl <- function(string, pattern, ... , ignore_case=TRUE) {
@@ -2620,9 +2627,10 @@ str_protect_escape_characters <- function(pattern) {
 #' @param width max character width of each line. Set to `Inf` to avoid text-wrapping.
 #' @return Returns the R-code.
 #' @examples
+#' library(tidyverse)
 #' x <- c("a","b","c")
-#' copy.as.Rcode(x) %>% cat()
-#' x <- tibble("a"=1:4,"_b"=c(T,F,T,F),"c c"=Sys.Date()+4:1,"d"=factor(LETTERS[1:4]))
+#' deparse2(x) %>% cat()
+#' x <- tibble("a"=1:4,"_b"=c(TRUE,FALSE,TRUE,FALSE),"c c"=Sys.Date()+4:1,"d"=factor(LETTERS[1:4]))
 #' deparse2(x) %>% cat()
 #' @author Ying Taur
 #' @export
@@ -2721,7 +2729,9 @@ copy.as.markdown <- function(data) {
 #' @export
 #'
 #' @examples
+#' \dontrun{
 #' copy.as.tribble(head(mtcars)) %>% cat()
+#' }
 copy.as.tribble <- function(tbl,spaces=1) {
   if (!is.data.frame(tbl)) {
     stop("YTError: tbl is not a data frame")
@@ -2790,7 +2800,6 @@ copy.as.select <- function(data) {
 #' get.code.info(overlaps(1,2,3,sqrt(44)))
 #'
 #' get.code.info(text="log_epsilon_trans(0.001)")
-#' yingtools2::age.years()
 #'
 #' fun <- function() {
 #'   age.years(as.Date("1975-02-21"),Sys.Date())
@@ -2851,6 +2860,7 @@ get.code.info <- function(expr,text=NULL,fn=NULL,envir=parent.frame()) {
 #' @export
 #'
 #' @examples
+#' library(tidyverse)
 #' declare.args(var=sentences, recodes=c("the"="[THE]","[.]$"="!!"), replace.grep)
 declare.args <- function(..., envir_=parent.frame()) {
   elist <- enexprs(...)
@@ -3079,7 +3089,7 @@ check_github_projects_status <- function(roots = ".",
 #' @export
 #' @rdname overlaps
 #' @examples
-#' library(dplyr)
+#' library(tidyverse)
 #' times <- tribble(
 #'   ~subj, ~startA, ~stopA, ~startB, ~stopB,
 #'   1,     1,       2,      3,       4,
@@ -3149,6 +3159,7 @@ envelops <- function(start1,stop1,start2,stop2,check=TRUE,start_NA=NA,stop_NA=NA
 #' @return whether or not at least one interval is overlapping.
 #' @export
 #' @examples
+#' library(tidyverse)
 #' times1 <- tribble(
 #'   ~start, ~stop,
 #'   1,      2,
@@ -3540,14 +3551,17 @@ group_by_all_distinct <- function(data, ...) {
 #' @export
 #' @rdname test_if_nonvarying_by_group
 #' @examples
+#' library(tidyverse)
 #' otu <- get.otu.melt(cid.phy)
 #'
 #' # Returns output of testing results
 #' otu %>% test_if_nonvarying_by_group(id_vars=sample,
 #'                                     test_vars=c(Sample_ID,Patient_ID,Family,Genus))
 #'
+#' \dontrun{
 #' # Copies variables that passed to clipboard
 #' otu %>% group_by(otu) %>% group_suggest_additional_vars()
+#' }
 #'
 #' # Issues warning that `test_vars` varies across `sample`
 #' otu %>%
@@ -3831,6 +3845,7 @@ group_by_time_streaks <- function(data,time,indicator, ... ,gap=Inf,na.skip=FALS
 #' @return a subset of the original grouped data frame
 #'
 #' @examples
+#' library(tidyverse)
 #' mtcars %>% group_by(gear) %>% sample_groups(2)
 #' mtcars %>% group_by(gear) %>% sample_groups(5,weight=mean(mpg),replace=TRUE)
 #' @export
@@ -4014,6 +4029,7 @@ pretty_number.difftime <- function(x,...) {
 #' @param l number vector to be formatted.
 #' @return Expression for l, in scientific notation.
 #' @examples
+#' library(tidyverse)
 #' pretty_scientific(c(111e-12,230000022.11111,0.1234567))
 #' ggplot(mtcars,aes(mpg*1e-6)) + geom_bar() + scale_x_continuous(label=pretty_scientific)
 #' @rdname pretty_scientific
@@ -4115,7 +4131,7 @@ short_number <- function(x,abbrev=c("K"=3,"M"=6,"B"=9),sig.digits=3) {
 #' @export
 #'
 #' @examples
-#' library(dplyr)
+#' library(tidyverse)
 #' mt1 <- mtcars %>% rownames_to_column("car") %>% mutate(car2=paste(car,"2"),car3x=paste(car,"3")) %>%
 #'   dplyr::slice(1:20) %>% select(starts_with("car"),mpg:vs)
 #' mt2 <- mtcars %>% rownames_to_column("car") %>% mutate(car2=paste(car,"2"),car3y=paste(car,"3")) %>%
@@ -4359,6 +4375,7 @@ join_replace <- function(x,y,
 #'
 #' @export
 #' @examples
+#' library(tidyverse)
 #' tbl1 <- tibble(id=1:10) %>% mutate(source="table1")
 #' tbl2 <- tibble(id=5:15) %>% mutate(source="table2")
 #' full_join(tbl1,tbl2,by="id")
@@ -4441,6 +4458,7 @@ full_join_replace <- function(x,y,
 #' @export
 #'
 #' @examples
+#' library(tidyverse)
 #' x <- tibble(name=c("Luke Skywalker", "Darth Vader", "Greedo"),
 #'             species=c("Human", "Human", "Rodian"))
 #' y <- tibble(name=c("Luke Skywalker", "Darth Vaderx", "Chewbacca"),
@@ -4668,6 +4686,7 @@ pivot_wider_partial <- function(data,
 #'
 #' @export
 #' @examples
+#' library(tidyverse)
 #' timeit(1+2)
 #' timeit({
 #'   mt <- mtcars %>%
@@ -4680,7 +4699,8 @@ timeit <- function(expr) {
   quo <- enquo(expr)
   env <- quo_get_env(quo)
   code <- expr_text(quo_get_expr(quo))
-  pd <- getParseData(parse(text=code),includeText=TRUE)
+  # keep.source is FALSE by default if not interactive, and then there is no parse data
+  pd <- getParseData(parse(text=code,keep.source=TRUE),includeText=TRUE)
   invisible(runit(pd,env))
 }
 
@@ -4938,6 +4958,7 @@ color2hex <- function(color) {
 #' @return plot of stacked ggplots
 #' @export
 #' @examples
+#' library(tidyverse)
 #' g1 <- ggplot(mtcars,aes(x=mpg,y=disp,color=factor(cyl))) + geom_point()
 #' g2 <- ggplot(mtcars,aes(x=mpg,y=wt,fill=factor(cyl))) + geom_col() + scale_fill_discrete("Number of Cylinders")
 #' g3 <- ggplot(mtcars,aes(x=mpg,y=wt,label=cyl,fill=factor(cyl))) + geom_label()
@@ -5058,6 +5079,7 @@ gg.stack <- function (..., heights = NULL, align.xlim = FALSE, adjust.themes = T
 #' @return plot of stacked ggplots
 #' @export
 #' @examples
+#' library(tidyverse)
 #' g1 <- ggplot(mtcars,aes(x=mpg,y=disp,color=factor(cyl))) + geom_point()
 #' g2 <- ggplot(mtcars,aes(x=mpg,y=wt,fill=factor(cyl))) + geom_col() + scale_fill_discrete("Number of Cylinders")
 #' g3 <- ggplot(mtcars,aes(x=mpg,y=wt,label=cyl,fill=factor(cyl))) + geom_label()
@@ -5145,6 +5167,7 @@ gg.stack2 <- function(..., heights = NULL, gap=unit(1,"pt"),
 #' @return a modified list of ggplot objects, with modified x-limits
 #' @export
 #' @examples
+#' library(tidyverse)
 #' glist <- mtcars %>%
 #'   group_by(cyl) %>%
 #'   group_split() %>%
@@ -5177,6 +5200,7 @@ gg.align.xlim <- function(glist) {
 #' @param div size of the bars, specified as reciprocal fraction of plot width. Default is 30 (1 bar is 1/30th of plot width).
 #' @export
 #' @examples
+#' library(tidyverse)
 #' data <- tibble(days=c(1,2,50,100))
 #' xlim <- c(-10,200)
 #' ggplot(data) +
@@ -5508,6 +5532,8 @@ StatTimeline <- ggproto("StatTimeline",Stat,
 #' @export
 #'
 #' @examples
+#' library(tidyverse)
+#' library(ggiraph)
 #' pt.meds <- cid.meds %>% filter(Patient_ID=="157") %>%
 #'   mutate(tooltip=coalesce_values(med.clean,med.class,startday,endday,route,collapse="\n"))
 #' g <- ggplot(pt.meds) +
@@ -6590,6 +6616,7 @@ cleanup.data <- function(data,remove.na.cols=FALSE,remove.na.rows=TRUE,make.name
 #' @param epsilon This parameter controls scaling. Think of this as the value of the first axis tick after zero. Default is 0.001.
 #' @return Tranformation function to be plugged into ggplot.
 #' @examples
+#' library(tidyverse)
 #' values <- c(0,10^(-10:0))
 #' d <- tibble(x=letters[seq_along(values)],y=values)
 #' g <- ggplot(d,aes(x=x,y=y,label=y)) + geom_col() + geom_text()
@@ -6710,9 +6737,10 @@ get_epsilon <- function(x, prob=0.2) {
 #' @param invert whether or not to flip the logistic curve. Default is `FALSE`.
 #' @return Returns the logistic transformation of `var`, where values will fall within `scale`, and where `inner.range` will be transformed to `percentiles`.
 #' @examples
-#' #Example: WBC. Values between 0.2 and 10 take up 80% of the space. Values outside of that de-emphasized.
+#' library(tidyverse)
+#' # Example: WBC. Values between 0.2 and 10 take up 80% of the space. Values outside of that de-emphasized.
 #' wbc <- seq(0,20,by=0.1)
-#' wbc.logist <- trans.logistic(wbc,inner.range=c(0.2,10))
+#' wbc.logist <- logistic_trans(0.2,10)$transform(wbc)
 #' ggplot(data.frame(wbc,wbc.logist)) + geom_point(aes(x=wbc,y=wbc.logist))
 #' data <- tibble(wbc=seq(0,20,by=0.01))
 #' ggplot(data,aes(x=wbc,y=wbc)) + geom_point() + expand_limits(y=0) +
@@ -6769,6 +6797,7 @@ logistic_trans_breaks <- function(inner.range) {
 #' @param censor.as.tdvar whether to censor endpoints occurring exactly at the censoring time. Use `TRUE` for time-dependent predictors, `FALSE` for endpoints.
 #' @return Returns `data`, with a newly defined survival endpoint (`newvar`), which has been censored wherever the censoring times occur before the original end of survival time.
 #' @examples
+#' library(tidyverse)
 #' # create a endpoint(dead30d), which represents death within 30 days or discharge.
 #' new.pt <- cid.patients %>% chop.endpoint(dead30d,dead,30,discharge.day)
 #' new.pt %>% select(dead30d, dead30d_day,dead, dead_day, discharge.day) %>% head(10)
@@ -7834,6 +7863,7 @@ shell.exec <- function(file) {
 #' @export
 #'
 #' @examples
+#' library(tidyverse)
 #' test_list <- list(
 #'   a = c("a","b","c"),
 #'   b = 1:3,
@@ -8143,6 +8173,7 @@ get.all.dependencies <- function(pkg)  {
 #' @export
 #'
 #' @examples
+#' \dontrun{
 #' library(dplyr)
 #' library(plyr)
 #'
@@ -8153,6 +8184,7 @@ get.all.dependencies <- function(pkg)  {
 #'
 #' # will work
 #' mtcars %>% rename(mpg1=mpg)
+#' }
 set_precedence <- function(pkg) {
   detach(paste0("package:", pkg), character.only = TRUE)
   attachNamespace(pkg)
@@ -8162,14 +8194,23 @@ set_precedence <- function(pkg) {
 #'
 #' Find all exported functions from all installed packages. Use this to find namespace collisions.
 #'
+#' This loads the namespace of every installed package (without attaching it), so it can be slow, and startup messages
+#' from other packages may appear. To check only attached packages, consider the `conflicted` package.
+#'
 #' @param remove.reexported If `TRUE` (default), remove functions that were re-exported from other packages. (e.g. `ggtree::ggplot` is the same as `ggplot2::ggplot`)
+#' @return A tibble with one row per function and package. `loaded` is whether the package is attached,
+#' `origin.pkg` is where a re-exported function comes from, and the rest is from [installed.packages()].
 #' @export
 #' @examples
+#' \dontrun{
+#' # loads all installed packages, so this is slow
+#' library(tidyverse)
 #' f <- list.all.exported.functions()
 #' f %>% filter(Function=="rename")
 #' f %>% filter(Function=="slice")
 #' f %>% filter(Function=="rescale")
 #' f %>% filter(Function=="first")
+#' }
 list.all.exported.functions <- function(remove.reexported=TRUE)  {
 
   get_exported <- function(pkg) {
@@ -8185,6 +8226,14 @@ list.all.exported.functions <- function(remove.reexported=TRUE)  {
       getNamespaceImports(pkg)
     },error=function(e) {
       NULL
+    })
+    # import(pkg,except=...) is stored as a list(pkg,except=), not as function names
+    fs <- fs %>% map(~{
+      if (is.list(.x)) {
+        setdiff(get_exported(.x[[1]]),.x$except)
+      } else {
+        .x
+      }
     })
     return(fs)
   }
@@ -8264,7 +8313,9 @@ file_activity_status <- function(paths,wait.time=1)  {
 #'
 #' @param port the port (numeric) to search.
 #' @examples
+#' \dontrun{
 #' kill_port_process(4567)
+#' }
 #' @export
 kill_port_process <- function(port) {
   requireNamespace("pingr",quietly=TRUE)
@@ -8362,6 +8413,7 @@ run_r_callargs <- function(expr,envir=parent.frame()) {
 #' @export
 #'
 #' @examples
+#' library(shiny)
 #' inline(textInput("text1","text input"),
 #'        numericInput("number1","number input",value=1))
 inline <- function(...,padding="5px") {
@@ -8470,10 +8522,12 @@ inline <- function(...,padding="5px") {
 #'          main = "Histogram of waiting times")
 #'   })
 #' })
+#' \dontrun{
 #' ps <- runGadget_bg(app)
 #'
 #' # to stop the app, run this or quit RStudio
 #' ps$kill()
+#' }
 #' @export
 runGadget_bg <- function(app,args=list(),port=4567) {
   requireNamespace(c("shiny","callr","pingr"),quietly=TRUE)

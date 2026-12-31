@@ -49,7 +49,7 @@ Note that if you specify \code{newvar=NULL}, the original column \code{var} is s
 However, if you specify a value for \code{newvar}, that new column will be used for searching (and replacing) for each pattern.
 }
 \examples{
-library(stringr)
+library(tidyverse)
 data <- tibble(text=stringr::sentences)
 recodes <- c("<s-word>"="\\\\bs[a-z]+","<r-word>"="\\\\br[a-z]+")
 data \%>\%

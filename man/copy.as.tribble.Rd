@@ -18,5 +18,7 @@ copy.as.tribble(tbl, spaces = 1)
 Copy to clipboard as tribble
 }
 \examples{
+\dontrun{
 copy.as.tribble(head(mtcars)) \%>\% cat()
+}
 }

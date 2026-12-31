@@ -17,6 +17,7 @@ a list containing inforation about limits for X and Y.
 Determines the actual limits of X and Y, for a given ggplot object. This is used by \code{\link[=gg.align.xlim]{gg.align.xlim()}}.
 }
 \examples{
+library(tidyverse)
 g1 <- ggplot(mtcars,aes(x=mpg)) + geom_histogram()
 g2 <- ggplot(mtcars,aes(x=mpg,y=disp,color=factor(cyl))) + geom_point()
 g3 <- ggplot(mtcars,aes(x=mpg)) + geom_histogram(bins=3) + coord_cartesian(expand=FALSE)

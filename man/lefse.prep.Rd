@@ -58,6 +58,9 @@ This function performs the analysis using the following steps.
 (2) Provides the command line for running the analysis, assuming you have the scripts locally.
 }
 \examples{
-lefse.tbl <- lefse(phy1,class="CDI",subclass="Sex")
+\dontrun{
+# writes lefse.txt to the working directory
+lefse.prep(cid.phy,class="Consistency")
+}
 }
 \keyword{internal}

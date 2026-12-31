@@ -155,6 +155,7 @@ calc.taxhorn.distance <- function(phy) {
 #' @param gg the ggplot object
 #' @return a list containing inforation about limits for X and Y.
 #' @examples
+#' library(tidyverse)
 #' g1 <- ggplot(mtcars,aes(x=mpg)) + geom_histogram()
 #' g2 <- ggplot(mtcars,aes(x=mpg,y=disp,color=factor(cyl))) + geom_point()
 #' g3 <- ggplot(mtcars,aes(x=mpg)) + geom_histogram(bins=3) + coord_cartesian(expand=FALSE)
@@ -243,6 +244,8 @@ gg.axis.limits <- function(gg) {
 #' @param tax.palette a list of formulas used to assign colors. Each element should take the form: `"<label>" = <true/false expression> ~ <color vector>`. See examples and details.
 #' @return named vector of colors, which can be used in: `ggplot( ... ) + scale_fill_manual(values = <pal> )`
 #' @examples
+#' library(tidyverse)
+#' library(phyloseq)
 #' # generate a stacked plot for one subject
 #' otusub <- cid.phy %>% get.otu.melt() %>% filter(Patient_ID=="221") %>%
 #'   arrange(!!!syms(rank_names(cid.phy))) %>%
@@ -259,7 +262,7 @@ gg.axis.limits <- function(gg) {
 #' g + scale_fill_manual(values=pal1) + legend1
 #'
 #' # generate a custom palette
-#' custom_pal <- exprs(
+#' custom_pal <- rlang::exprs(
 #'   "Gram positives" = Phylum=="Firmicutes" ~ shades("purple",variation=0.25),
 #'   "Gram negatives" = Phylum=="Bacteroidetes" | Phylum=="Proteobacteria" ~ shades("red",variation=0.25),
 #'   "Others" = TRUE ~ shades("gray", variation=0.25)
@@ -553,7 +556,10 @@ pca.plot <- function(dist,data=FALSE,prefix=NA) {
 #' @param levels Taxonomic levels to be tested. Default is to test all levels: rank_names(phy)
 #' @return Returns data
 #' @examples
-#' lefse.tbl <- lefse(phy1,class="CDI",subclass="Sex")
+#' \dontrun{
+#' # writes lefse.txt to the working directory
+#' lefse.prep(cid.phy,class="Consistency")
+#' }
 #' @keywords internal
 #' @export
 lefse.prep <- function(phy,class,subclass=NA,
@@ -656,6 +662,7 @@ lefse.prep <- function(phy,class,subclass=NA,
 #' @param text character vector with quotes to be extracted.
 #' @param convert.text.quotes logical indicating whether or not to convert \\\" to \" after converting.
 #' @examples
+#' library(tidyverse)
 #' # Should be a 3 item python list, with middle item being empty.
 #' python.list <- "[\"no quotes here, ok?\",\"\",\"I like to put \\\"things\\\" in quotes\"]"
 #' #This doesn't work....

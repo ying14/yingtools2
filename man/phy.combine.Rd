@@ -44,6 +44,8 @@ remove for \code{refseq()}.
 }
 }
 \examples{
+library(tidyverse)
+library(phyloseq)
 # distinct samples with some taxa overlap (most straightforward)
 # warns if there is phylo tree
 phy1 <- cid.phy \%>\% filter(sample \%in\% sample[1:4])

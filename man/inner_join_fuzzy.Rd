@@ -33,6 +33,7 @@ A joined data frame from \code{x} and \code{y}. \code{dist_} will be stored, rep
 Inner join two data frames using fuzzy matching via \code{\link[=adist]{adist()}}.
 }
 \examples{
+library(tidyverse)
 x <- tibble(name=c("Luke Skywalker", "Darth Vader", "Greedo"),
             species=c("Human", "Human", "Rodian"))
 y <- tibble(name=c("Luke Skywalker", "Darth Vaderx", "Chewbacca"),

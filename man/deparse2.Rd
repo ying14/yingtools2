@@ -27,9 +27,10 @@ somehow but just want to declare it in the code.
 This is similar to \code{deparse()}, except output looks a little bit more normal, and you can specify \code{width=Inf}
 }
 \examples{
+library(tidyverse)
 x <- c("a","b","c")
-copy.as.Rcode(x) \%>\% cat()
-x <- tibble("a"=1:4,"_b"=c(T,F,T,F),"c c"=Sys.Date()+4:1,"d"=factor(LETTERS[1:4]))
+deparse2(x) \%>\% cat()
+x <- tibble("a"=1:4,"_b"=c(TRUE,FALSE,TRUE,FALSE),"c c"=Sys.Date()+4:1,"d"=factor(LETTERS[1:4]))
 deparse2(x) \%>\% cat()
 }
 \author{

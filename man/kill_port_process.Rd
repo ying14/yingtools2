@@ -13,5 +13,7 @@ kill_port_process(port)
 Find process that is listening to the specified port and kill it.
 }
 \examples{
+\dontrun{
 kill_port_process(4567)
+}
 }

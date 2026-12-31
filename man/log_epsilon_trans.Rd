@@ -38,6 +38,7 @@ and epsilon such that \eqn{f(10*epsilon)-f(epsilon)=f(epsilon)-0}
 The solution turns out to be \eqn{a=\frac{epsilon}{8}}, and \eqn{b=-\log(a)}.
 }
 \examples{
+library(tidyverse)
 values <- c(0,10^(-10:0))
 d <- tibble(x=letters[seq_along(values)],y=values)
 g <- ggplot(d,aes(x=x,y=y,label=y)) + geom_col() + geom_text()

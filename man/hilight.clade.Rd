@@ -57,6 +57,8 @@ Highlight a clade in ggtree
 \examples{
 library(ape)
 library(tidyverse)
+library(phyloseq)
+library(ggtree)
 phy.genus <- cid.phy \%>\% phy.collapse(taxranks=c("Kingdom","Phylum","Class","Order","Family","Genus"))
 tr <- phy_tree(phy.genus)
 gt <- ggtree(tr) \%<+\% get.tax(phy.genus)

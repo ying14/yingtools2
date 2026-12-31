@@ -88,8 +88,11 @@ Samples with no reads count toward the number of samples (\code{n.samps}, \code{
 warning. This makes sense if the data was subsetted to certain taxa, but samples that failed sequencing should be removed first.
 Note that data frames can only count samples that have rows in the data; by default, \code{\link[=get.otu.melt]{get.otu.melt()}} removes rows
 with zero reads (use \code{filter.zero=FALSE} to keep them).
+
+The phylogenetic tree and reference sequences, if any, are not included in the result.
 }
 \examples{
+library(tidyverse)
 # original phyloseq
 cid.phy
 

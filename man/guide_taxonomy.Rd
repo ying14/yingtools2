@@ -16,15 +16,90 @@ guide_taxonomy(
   ncol = NULL,
   reverse = FALSE,
   order = 0,
+  brackets = NULL,
+  bracket.position = c("colors", "labels"),
+  bracket.text = NULL,
+  key.type = c("strip", "layer"),
   ...
 )
 }
 \arguments{
+\item{title}{A character string or expression indicating a title of guide.
+If \code{NULL}, the title is not shown. By default
+(\code{\link[ggplot2:waiver]{waiver()}}), the name of the scale object or the name
+specified in \code{\link[ggplot2:labs]{labs()}} is used for the title.}
+
 \item{override.tax.palette}{Use tax palette, overriding data}
 
-\item{downwards}{Arrange colors downwards instead of left to right. Default is \code{FALSE}.}
+\item{downwards}{Arrange colors downwards instead of left to right. The title and labels are rotated, and
+groups are placed in one row, unless specified otherwise in \code{theme()}, \code{nrow} or \code{ncol}. Default is \code{FALSE}.}
+
+\item{theme}{A \code{\link[ggplot2:theme]{theme}} object to style the guide individually or
+differently from the plot's theme settings. The \code{theme} argument in the
+guide partially overrides, and is combined with, the plot's theme.
+Arguments that apply to a single legend are respected, most of which have
+the \code{legend}-prefix. Arguments that apply to combined legends
+(the legend box) are ignored, including \code{legend.position},
+\verb{legend.justification.*}, \code{legend.location} and \verb{legend.box.*}.}
+
+\item{position}{A character string indicating where the legend should be
+placed relative to the plot panels.
+One of "top", "right", "bottom", "left", or "inside".}
+
+\item{direction}{A character string indicating the direction of the guide.
+One of "horizontal" or "vertical".}
+
+\item{override.aes}{A list specifying aesthetic parameters of legend key.
+See details and examples.}
+
+\item{nrow, ncol}{The desired number of rows and column of legends
+respectively.}
+
+\item{reverse}{logical. If \code{TRUE} the order of legends is reversed.}
+
+\item{order}{positive integer less than 99 that specifies the order of
+this guide among multiple guides. This controls the order in which
+multiple guides are displayed, not the contents of the guide itself.
+If 0 (default), the order is determined by a secret algorithm.}
+
+\item{brackets}{named list, used to draw labelled brackets around groups. Names are the bracket labels, and values are the
+groups to be included, spelled as in the legend, e.g. \code{list("Clostridia"=c("Lachnospiraceae (family)","Eubacteriales (order)"))}.
+A bracket is split if its groups are not next to each other, or if they are in different columns.}
+
+\item{bracket.position}{whether brackets are next to the \code{"colors"} (the default) or the \code{"labels"}.}
+
+\item{bracket.text}{direction of the bracket text, \code{"vertical"} or \code{"horizontal"}. By default, text runs along the bracket: vertical,
+or horizontal if \code{downwards=TRUE}. Long text may not fit along a bracket with few groups; in that case, use the other direction.}
+
+\item{key.type}{\code{"strip"}: show colors as a strip of rectangles with no gaps, regardless of geom (the default).
+\code{"layer"}: use the key specified by the geom, such as points for \code{\link[ggplot2:geom_point]{ggplot2::geom_point()}}.}
+
+\item{...}{other arguments, including older arguments of \code{\link[ggplot2:guide_legend]{ggplot2::guide_legend()}} such as \code{keywidth}.}
 }
 \description{
 Used by \code{\link[=scale_fill_taxonomy]{scale_fill_taxonomy()}} to create a custom taxonomy legend.
 Adapted from \code{\link[ggplot2:guide_legend]{ggplot2::guide_legend()}}.
+}
+\examples{
+library(tidyverse)
+otu <- get.otu.melt(cid.phy) \%>\% filter(Patient_ID=="179")
+g <- ggplot(otu,aes(x=sample,y=pctseqs,fill=otu,label=Genus)) +
+  geom_taxonomy()
+
+# draw brackets
+clades <- list("Clostridia"=c("Lachnospiraceae (family)","Oscillospiraceae (family)","Eubacteriales (order)"),
+               "Bacilli"=c("Enterococcus (genus)","Streptococcus (genus)","Staphylococcus (genus)","Lactobacillus (genus)"))
+g + scale_fill_taxonomy("Bacterial Taxa",guide=guide_taxonomy(brackets=clades))
+
+# brackets next to the labels, with horizontal text
+g + scale_fill_taxonomy("Bacterial Taxa",guide=guide_taxonomy(brackets=clades,bracket.position="labels",bracket.text="horizontal"))
+
+# colors going downwards
+g + scale_fill_taxonomy("Bacterial Taxa",guide=guide_taxonomy(downwards=TRUE,brackets=clades)) +
+  theme(legend.position="bottom")
+
+# show a simpler palette in the legend (warns if colors are inconsistent)
+pal <- list("Bacteroidetes (phylum)"=Phylum \%in\% c("Bacteroidetes", "Bacteroidota") ~ shades("#51AB9B", variation = 0.25),
+            "Other Bacteria"=TRUE ~ shades("gray", variation = 0.25))
+g + scale_fill_taxonomy("Bacterial Taxa",guide=guide_taxonomy(override.tax.palette=pal))
 }

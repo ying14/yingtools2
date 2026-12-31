@@ -13,6 +13,8 @@ geom_timeline_interactive(...)
 Interactive timelines
 }
 \examples{
+library(tidyverse)
+library(ggiraph)
 pt.meds <- cid.meds \%>\% filter(Patient_ID=="157") \%>\%
   mutate(tooltip=coalesce_values(med.clean,med.class,startday,endday,route,collapse="\n"))
 g <- ggplot(pt.meds) +

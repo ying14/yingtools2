@@ -19,6 +19,7 @@ For a given list of ggplot objects, make the x-limits the same across all plots.
 This is useful when stacking plots like in \code{\link[=gg.stack]{gg.stack()}}.
 }
 \examples{
+library(tidyverse)
 glist <- mtcars \%>\%
   group_by(cyl) \%>\%
   group_split() \%>\%

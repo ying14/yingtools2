@@ -18,10 +18,10 @@
 #' dates <- Sys.Date() + 1:10
 #' fct <- as.factor(chr)
 #' fct.rev <- fct_rev(fct)
-#' lgl <- c(T,T,F,F,T,T,T,F,F,T)
-#' lst <- as.list(df)
+#' lgl <- c(TRUE,TRUE,FALSE,FALSE,TRUE,TRUE,TRUE,FALSE,FALSE,TRUE)
 #' mat <- as.matrix(mtcars)
 #' df <- mtcars %>% rownames_to_column("car")
+#' lst <- as.list(df)
 #' df.dup <- bind_rows(df,df)
 #' df.sort <- df %>% arrange(mpg)
 #' df.partrows <- df %>% slice(1:6)
@@ -130,7 +130,7 @@ cli_short_list <- function(x,n=3) {
   l$n_distinct <- n_distinct(x)
   l$is_distinct <- l$len==l$n_distinct
   if (is.character(x) || is.factor(x)) {
-    l$maxchar <- max(nchar(x))
+    l$maxchar <- max(nchar(as.character(x)))
   } else {
     l$maxchar <- NA_integer_
   }

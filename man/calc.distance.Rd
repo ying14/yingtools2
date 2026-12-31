@@ -43,6 +43,8 @@ Calculates distance matrix from phyloseq object.
 This is a modification of \code{\link[phyloseq:distance]{phyloseq::distance()}}, where modifications to the data can be done, using arguments or prefixes in the method.
 }
 \examples{
+library(tidyverse)
+library(phyloseq)
 phy <- cid.phy \%>\% filter(sample \%in\% sample[1:5])
 calc.distance(phy,"bray")
 calc.distance(phy,"pct.bray")

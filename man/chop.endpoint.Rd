@@ -24,6 +24,7 @@ Returns \code{data}, with a newly defined survival endpoint (\code{newvar}), whi
 For a given survival endpoint, censor at earlier timepoints, if they occur.
 }
 \examples{
+library(tidyverse)
 # create a endpoint(dead30d), which represents death within 30 days or discharge.
 new.pt <- cid.patients \%>\% chop.endpoint(dead30d,dead,30,discharge.day)
 new.pt \%>\% select(dead30d, dead30d_day,dead, dead_day, discharge.day) \%>\% head(10)

@@ -35,7 +35,7 @@ scale_color_taxonomy(
 \item{...}{other arguments passed to \code{taxonomy_scale()}, such as \code{limits}, \code{expand} or \code{position}.}
 
 \item{data}{tax table to be used for determining colors (passed to \code{\link[=get.taxonomy.colordata]{get.taxonomy.colordata()}}). This
-might be the same data used to generate the ggplot (but can be different). If not specified, the data from \code{\link[=geom_taxonomy]{geom_taxonomy()}} is used.}
+might be the same data used to generate the ggplot (but can be different). If not specified, the data from the plot is used.}
 
 \item{tax.palette}{list of expressions as criteria for the palette (passed to \code{\link[=get.taxonomy.colordata]{get.taxonomy.colordata()}}). Default is \code{bacterial.palette}. If
 neither \code{data} nor \code{tax.palette} are specified, the \code{tax.palette} from \code{\link[=geom_taxonomy]{geom_taxonomy()}} is used.}
@@ -46,9 +46,11 @@ Default is \code{Species} (passed as \code{unitvar} to \code{\link[=get.taxonomy
 
 \item{aesthetics}{The names of the aesthetics that this scale works with. Default is \code{"fill"}}
 
-\item{guide}{function used to create a guide. Default is \code{guide_taxonomy(keywidth = 3)}.}
+\item{guide}{legend specification. Default is \code{\link[=guide_taxonomy]{guide_taxonomy()}}. Use its arguments to customize the legend, e.g.
+\code{guide=guide_taxonomy(brackets=...)} for labelled brackets around groups, \code{downwards=TRUE} for a rotated legend, or
+\code{ncol} for the number of columns.}
 
-\item{drop}{Should unused factor levels be omitted from the scale? The default, \code{TRUE}, uses the levels that appear in the data; \code{FALSE} uses all the levels in the factor.}
+\item{drop}{Should unused factor levels be omitted from the scale? The default, \code{FALSE}, shows all groups in \code{tax.palette}, so that the legend is the same across plots; \code{TRUE} only shows the groups and colors that appear in the data.}
 
 \item{na.value}{The aesthetic value to use for missing (\code{NA}) values}
 }
@@ -57,11 +59,12 @@ Discrete scales for taxonomy.
 }
 \details{
 This is modified from \code{\link[ggplot2:scale_manual]{ggplot2::scale_fill_manual()}}. It runs \code{\link[=get.taxonomy.colordata]{get.taxonomy.colordata()}} to obtain colors.
-If you want zero gap between shades in the legend, \verb{use key_glyph=}\code{\link[=draw_key_polygon_close]{draw_key_polygon_close()}} in the \code{geom} statement,
-which is what \code{\link[=geom_taxonomy]{geom_taxonomy()}} does.
 
-If the plot uses \code{\link[=geom_taxonomy]{geom_taxonomy()}}, you can leave out \code{data} and \code{fill}, and they will be taken from that layer. For other geoms
-(e.g. \code{\link[ggplot2:geom_bar]{ggplot2::geom_col()}}), \code{data} needs to be specified.
+Usually you can leave out \code{data} and \code{fill}/\code{color}, and they will be determined from the plot. In that case, add the scale after
+the geoms, if \code{data} or \code{aes()} are specified within the geom (not needed for \code{\link[=geom_taxonomy]{geom_taxonomy()}}). Specify \code{data} if the plot data
+does not have the taxonomy columns used in \code{tax.palette}.
+
+The legend shows a strip of colors for each group in the palette, and looks the same for all geoms. See \code{\link[=guide_taxonomy]{guide_taxonomy()}} to customize it.
 }
 \examples{
 library(tidyverse)
@@ -73,43 +76,51 @@ otu <- prune_samples("179A",cid.phy) \%>\%
   get.otu.melt() \%>\%
   arrange(Kingdom,Phylum,Class,Order,Family,Genus,taxon) \%>\%
   mutate(otu=fct_inorder(otu))
-g <- ggplot(otu,aes(x=otu,y=pctseqs,fill=otu)) +
-  geom_col(key_glyph=draw_key_polygon_close,
-           color="black") +
-  scale_y_continuous(trans=log_epsilon_trans(0.01))
 
-g + scale_fill_taxonomy(data=otu,fill=otu)
-
-# with geom_taxonomy, data and fill can be left out
+# stacked bar
 ggplot(otu,aes(x=sample,y=pctseqs,fill=otu,label=Genus)) +
   geom_taxonomy() +
-  scale_fill_taxonomy("Bacterial Taxa",tax.palette=bacterial.palette)
+  scale_fill_taxonomy("Bacterial Taxa")
 
-# drop unused colors
-g + scale_fill_taxonomy(data=otu,fill=otu,drop=TRUE)
+# works with other geoms, and the legend is the same
+g <- ggplot(otu,aes(x=otu,y=pctseqs,fill=otu)) +
+  geom_col() +
+  scale_y_continuous(trans=log_epsilon_trans(0.01)) +
+  theme(axis.text.x=element_blank())
+g + scale_fill_taxonomy("Bacterial Taxa")
 
-# override tax.palette displayed (warns if inconsistent)
-yt.palette3a <- list("Bacteroidetes (phylum)"=Phylum \%in\% c("Bacteroidetes", "Bacteroidota") ~ shades("#51AB9B", variation = 0.25),
-                     "Lachnospiraceae (family)"=Family == "Lachnospiraceae" ~ shades("#EC9B96", variation = 0.25),
-                     "Ruminococcaceae (family)"=Family \%in\% c("Ruminococcaceae", "Oscillospiraceae") ~ shades("#9AAE73", variation = 0.25),
-                     "Clostridiales (order)"=Order \%in\% c("Clostridiales", "Eubacteriales") ~ shades("#9C854E", variation = 0.25),
-                     "Other Bacteria"=TRUE ~ shades("gray", variation = 0.25))
-g + scale_fill_taxonomy(data=otu,fill=otu,
-                        guide=guide_taxonomy(override.tax.palette = yt.palette3a))
+ggplot(otu,aes(x=otu,y=pctseqs,color=otu)) +
+  geom_point(size=5) +
+  scale_y_continuous(trans=log_epsilon_trans(0.01)) +
+  theme(axis.text.x=element_blank()) +
+  scale_color_taxonomy("Bacterial Taxa")
 
-# customizations
-g + scale_fill_taxonomy(data=otu,fill=otu,guide=guide_taxonomy(ncol=3)) +
+# specify data, if the plot data does not have taxonomy columns
+otu \%>\% select(otu,pctseqs) \%>\%
+  ggplot(aes(x=otu,y=pctseqs,fill=otu)) +
+  geom_col() +
+  scale_fill_taxonomy(data=otu,fill=otu)
+
+# only show groups and colors in the data
+g + scale_fill_taxonomy(drop=TRUE)
+
+# use a different palette
+pal <- list("Bacteroidetes (phylum)"=Phylum \%in\% c("Bacteroidetes", "Bacteroidota") ~ shades("#51AB9B", variation = 0.25),
+            "Clostridiales (order)"=Order \%in\% c("Clostridiales", "Eubacteriales") ~ shades("#9C854E", variation = 0.25),
+            "Other Bacteria"=TRUE ~ shades("gray", variation = 0.25))
+g + scale_fill_taxonomy(tax.palette=pal)
+
+# legend on top, in 3 columns
+g + scale_fill_taxonomy("Bacterial Taxa",guide=guide_taxonomy(ncol=3)) +
   theme(legend.position="top",
-        legend.key.size = unit(0.75,"lines"))
-g + scale_fill_taxonomy(data=otu,fill=otu,
-                        guide=guide_taxonomy(ncol=6,downwards=TRUE)) +
-  theme(legend.byrow=TRUE,
-        legend.title.position="right",
-        legend.title=element_text(angle=-90),
-        legend.text.position="bottom",
-        legend.text=element_text(angle=-90,hjust=0,vjust=0.5),
-        legend.key.spacing.x=unit(0,"lines"),
-        legend.key.spacing.y=unit(0.5,"lines"),
-        legend.key.size=unit(0.8,"lines")) +
-  labs(fill="Bacterial Taxa")
+        legend.key.size=unit(0.75,"lines"))
+
+# brackets around groups
+clades <- list("Clostridia"=c("Lachnospiraceae (family)","Oscillospiraceae (family)","Eubacteriales (order)"),
+               "Bacilli"=c("Enterococcus (genus)","Streptococcus (genus)","Staphylococcus (genus)","Lactobacillus (genus)"))
+g + scale_fill_taxonomy("Bacterial Taxa",guide=guide_taxonomy(brackets=clades))
+
+# legend with colors going downwards
+g + scale_fill_taxonomy("Bacterial Taxa",guide=guide_taxonomy(downwards=TRUE,brackets=clades)) +
+  theme(legend.key.size=unit(0.8,"lines"))
 }

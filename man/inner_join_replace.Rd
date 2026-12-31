@@ -72,6 +72,7 @@ Instead, the variables will be turned into one column if the variables are equal
 This is a convenience function that just avoids the renaming of columns.
 }
 \examples{
+library(tidyverse)
 tbl1 <- tibble(id=1:10) \%>\% mutate(source="table1")
 tbl2 <- tibble(id=5:15) \%>\% mutate(source="table2")
 full_join(tbl1,tbl2,by="id")

@@ -23,6 +23,7 @@ This geom and scale are used to transform the x-scale such that the scale moves 
 The x-scale can be numeric or date.
 }
 \examples{
+library(tidyverse)
 data <- tibble(days=c(1,2,50,100))
 xlim <- c(-10,200)
 ggplot(data) +

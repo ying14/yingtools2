@@ -35,3 +35,30 @@ test_that("pretty_power10() labels powers of 10 correctly", {
   breaks <- tr$inverse(tr$transform(10^(5:9)))
   expect_equal(pretty_power10(breaks,parse=FALSE),paste0("10^",5:9))
 })
+
+test_that("pretty_power10() gives expressions for axis labels", {
+  expect_equal(as.character(pretty_power10(c(0,1e4,1e-3))),c("0","10^4","10^-3"))
+  expect_true(is.expression(pretty_power10(c(0,1e4))))
+  g <- ggplot(data.frame(x=1:3,y=c(0,1e3,1e6)),aes(x=x,y=y)) + geom_point() +
+    scale_y_continuous(trans=log_epsilon_trans(100),breaks=c(0,1e3,1e6),labels=pretty_power10)
+  labels <- ggplot2::ggplot_build(g)$layout$panel_params[[1]]$y$get_labels()
+  expect_equal(as.character(labels),c("0","10^3","10^6"))
+})
+
+test_that("info() and compare() work for factors", {
+  fct <- factor(c("a","bbb",NA))
+  expect_error(capture.output(info(fct),type="message"),NA)
+  expect_error(capture.output(compare(fct,rev(fct)),type="message"),NA)
+  expect_equal(.info.vector(factor(c("a","bbb")))$maxchar,3)
+})
+
+test_that("timeit() evaluates code, without keep.source", {
+  old <- options(keep.source=FALSE)
+  on.exit(options(old))
+  expect_equal(suppressMessages(timeit(1+2)),3)
+  suppressMessages(timeit({
+    x.timeit <- 1
+    y.timeit <- x.timeit+1
+  }))
+  expect_equal(y.timeit,2)
+})

@@ -48,7 +48,7 @@ column conflicts are never handled by renaming with suffixes.  This
 forces you to decide how to handle the conflicts.
 }
 \examples{
-library(dplyr)
+library(tidyverse)
 mt1 <- mtcars \%>\% rownames_to_column("car") \%>\% mutate(car2=paste(car,"2"),car3x=paste(car,"3")) \%>\%
   dplyr::slice(1:20) \%>\% select(starts_with("car"),mpg:vs)
 mt2 <- mtcars \%>\% rownames_to_column("car") \%>\% mutate(car2=paste(car,"2"),car3y=paste(car,"3")) \%>\%

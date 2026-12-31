@@ -10,5 +10,6 @@ x \%find\% ...
 Shorthand operator for finding a regex pattern.
 }
 \examples{
+library(tidyverse)
 sentences \%find\% "fish"
 }

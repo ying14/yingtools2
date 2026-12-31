@@ -26,7 +26,6 @@ functions, package dependencies
 get.code.info(overlaps(1,2,3,sqrt(44)))
 
 get.code.info(text="log_epsilon_trans(0.001)")
-yingtools2::age.years()
 
 fun <- function() {
   age.years(as.Date("1975-02-21"),Sys.Date())

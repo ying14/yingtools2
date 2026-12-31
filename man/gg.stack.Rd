@@ -55,6 +55,7 @@ Performs these steps:
 If a \code{NULL} value is passed to the plot list, that plot and the corresponding height value will be omitted.
 }
 \examples{
+library(tidyverse)
 g1 <- ggplot(mtcars,aes(x=mpg,y=disp,color=factor(cyl))) + geom_point()
 g2 <- ggplot(mtcars,aes(x=mpg,y=wt,fill=factor(cyl))) + geom_col() + scale_fill_discrete("Number of Cylinders")
 g3 <- ggplot(mtcars,aes(x=mpg,y=wt,label=cyl,fill=factor(cyl))) + geom_label()

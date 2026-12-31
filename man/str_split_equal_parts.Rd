@@ -23,5 +23,6 @@ Split a string vector into separate lines of approximately equal size.
 Typical use for this is formatting labels for plotting.
 }
 \examples{
+library(tidyverse)
 str_split_equal_parts(sentences,4)
 }

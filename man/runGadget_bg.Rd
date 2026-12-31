@@ -47,8 +47,10 @@ app <- shinyApp(ui = fluidPage(
          main = "Histogram of waiting times")
   })
 })
+\dontrun{
 ps <- runGadget_bg(app)
 
 # to stop the app, run this or quit RStudio
 ps$kill()
+}
 }

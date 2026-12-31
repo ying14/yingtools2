@@ -68,6 +68,7 @@ Filtering samples removes taxa that are no longer present (\code{prune_unused_ta
 samples even if they are left with zero reads (\code{prune_unused_samples=FALSE}), and reports how many there are.
 }
 \examples{
+library(tidyverse)
 cid.phy \%>\%
   mutate(sample_id=paste("Sample",Patient_ID),
          genus=paste(Genus,"(Genus)")) \%>\%

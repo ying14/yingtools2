@@ -13,6 +13,7 @@ set_precedence(pkg)
 Set Namespace Precedence
 }
 \examples{
+\dontrun{
 library(dplyr)
 library(plyr)
 
@@ -23,4 +24,5 @@ set_precedence("dplyr")
 
 # will work
 mtcars \%>\% rename(mpg1=mpg)
+}
 }

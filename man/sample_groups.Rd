@@ -22,6 +22,7 @@ a subset of the original grouped data frame
 Sample n groups from a grouped table
 }
 \examples{
+library(tidyverse)
 mtcars \%>\% group_by(gear) \%>\% sample_groups(2)
 mtcars \%>\% group_by(gear) \%>\% sample_groups(5,weight=mean(mpg),replace=TRUE)
 }

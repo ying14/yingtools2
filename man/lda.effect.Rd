@@ -54,6 +54,9 @@ a table containing features tested and results.
 Given a \code{\link[phyloseq:phyloseq-class]{phyloseq}} object and class variable, perform LDA Effect Size analysis.
 }
 \examples{
+library(tidyverse)
+library(phyloseq)
+library(ggtree)
 phy <- cid.phy \%>\%
   mutate(time2=ifelse(day>1,"late","early"),
          time3=cut2(day,lower=c(0,10),lvls=c("early","mid","late"))) \%>\%

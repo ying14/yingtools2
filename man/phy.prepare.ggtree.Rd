@@ -37,7 +37,7 @@ which contain plotting information.
 Prepares for ggtree plot by calculating things and making them available.
 }
 \examples{
-library(dplyr)
+library(tidyverse)
 library(phyloseq)
 library(ggtree)
 phy <- cid.phy \%>\%
@@ -47,9 +47,9 @@ gg <- phy.prepare.ggtree(phy,sortby=day)
 gg$ggtree +
   geom_tile(data=gg$otu,aes(x=x,y=y,fill=otu,alpha=pctseqs),color="gray") +
   geom_point(data=gg$tax,aes(x=x,y=y)) +
-  geom_segment(data=gg$tax,aes(x=x,xend=x.ring.min,y=y,yend=y),color="gray",linetype="dotted") +
+  geom_segment(data=gg$tax,aes(x=x,xend=gg$x.ring.min,y=y,yend=y),color="gray",linetype="dotted") +
   geom_text(data=gg$samp,aes(x=x,y=0,label=daylabel),angle=-90) +
-  geom_text(data=gg$tax,aes(x=x.ring.max,y=y,label=Genus,hjust=hjust,angle=angle),color="dark gray") +
+  geom_text(data=gg$tax,aes(x=gg$x.ring.max,y=y,label=Genus,hjust=hjust,angle=angle),color="dark gray") +
   scale_alpha_continuous(trans=log_epsilon_trans()) +
   scale_fill_taxonomy(data=gg$otu,fill=otu)
 }

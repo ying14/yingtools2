@@ -2,21 +2,21 @@
 % Please edit documentation in R/microbiota2.R
 \name{geom_taxonomy_interactive}
 \alias{geom_taxonomy_interactive}
-\title{Interactive timelines}
+\title{Interactive stacked taxonomy bar}
 \usage{
 geom_taxonomy_interactive(...)
 }
 \arguments{
-\item{...}{arguments passed to base function, plus any of the interactive parameters}
+\item{...}{arguments passed to \code{\link[=geom_taxonomy]{geom_taxonomy()}}, plus any of the interactive parameters}
 }
 \description{
-Interactive timelines
+Interactive version of \code{\link[=geom_taxonomy]{geom_taxonomy()}}.
 }
 \examples{
-pt.meds <- cid.meds \%>\% filter(Patient_ID=="157") \%>\%
-  mutate(tooltip=coalesce_values(med.clean,med.class,startday,endday,route,collapse="\n"))
-g <- ggplot(pt.meds) +
-  geom_timeline_interactive(aes(xmin=startday,xmax=endday,label=med.clean,by=med.class,fill=med.class,
-                                tooltip=tooltip),check_overlap = TRUE)
-g \%>\% girafe(ggobj=.,height_svg = 3.5)
+library(tidyverse)
+library(ggiraph)
+otu <- get.otu.melt(cid.phy) \%>\% filter(Patient_ID=="179")
+g <- ggplot(otu,aes(x=sample,y=pctseqs,fill=otu,label=Genus)) +
+  geom_taxonomy_interactive(aes(tooltip=Genus))
+girafe(ggobj=g)
 }

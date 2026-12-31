@@ -22,6 +22,7 @@ whether or not at least one interval is overlapping.
 For a given set of intervals, determine whether any interval is overlapping.
 }
 \examples{
+library(tidyverse)
 times1 <- tribble(
   ~start, ~stop,
   1,      2,

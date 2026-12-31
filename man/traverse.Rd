@@ -47,6 +47,7 @@ a list of objects generated from \code{expr}
 Everyone knows I like recursion. This function recursively iterates through nested lists and runs a specified expression.
 }
 \examples{
+library(tidyverse)
 test_list <- list(
   a = c("a","b","c"),
   b = 1:3,

@@ -39,6 +39,8 @@ Note that the \code{tax.palette} formula list is evaluated in order, and should 
 
 }}
 \examples{
+library(tidyverse)
+library(phyloseq)
 # generate a stacked plot for one subject
 otusub <- cid.phy \%>\% get.otu.melt() \%>\% filter(Patient_ID=="221") \%>\%
   arrange(!!!syms(rank_names(cid.phy))) \%>\%
@@ -55,7 +57,7 @@ legend1 <- get.tax.legend() \%>\%
 g + scale_fill_manual(values=pal1) + legend1
 
 # generate a custom palette
-custom_pal <- exprs(
+custom_pal <- rlang::exprs(
   "Gram positives" = Phylum=="Firmicutes" ~ shades("purple",variation=0.25),
   "Gram negatives" = Phylum=="Bacteroidetes" | Phylum=="Proteobacteria" ~ shades("red",variation=0.25),
   "Others" = TRUE ~ shades("gray", variation=0.25)

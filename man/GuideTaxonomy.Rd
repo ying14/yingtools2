@@ -5,7 +5,7 @@
 \alias{GuideTaxonomy}
 \title{GuideTaxonomy}
 \format{
-An object of class \code{GuideTaxonomy} (inherits from \code{GuideLegend}, \code{Guide}, \code{ggproto}, \code{gg}) of length 5.
+An object of class \code{GuideTaxonomy} (inherits from \code{GuideLegend}, \code{Guide}, \code{ggproto}, \code{gg}) of length 8.
 }
 \usage{
 GuideTaxonomy
@@ -15,7 +15,7 @@ GuideTaxonomy
 Used by \code{\link[=scale_fill_taxonomy]{scale_fill_taxonomy()}} and \code{\link[=scale_color_taxonomy]{scale_color_taxonomy()}} to make custom legend.
 }
 \details{
-This is modified from \code{ggplot2::GuideLegend}, and modifies 3 functions:
-\code{train()}, \code{build_decor()} and \code{setup_elements()}.
+This is modified from \code{ggplot2::GuideLegend}, and modifies these functions:
+\code{train()}, \code{get_layer_key()}, \code{setup_params()}, \code{setup_elements()}, \code{build_decor()} and \code{assemble_drawing()}.
 }
 \keyword{datasets}

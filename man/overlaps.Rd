@@ -45,7 +45,7 @@ envelops(
 \code{envelops()} determines if interval 1 contains interval 2 entirely.
 }
 \examples{
-library(dplyr)
+library(tidyverse)
 times <- tribble(
   ~subj, ~startA, ~stopA, ~startB, ~stopB,
   1,     1,       2,      3,       4,

@@ -22,5 +22,6 @@ Using this is like debug trace, except more unofficial. If anything is handled a
 need to put \code{quo()} around it. Also does not handle ellipses.
 }
 \examples{
+library(tidyverse)
 declare.args(var=sentences, recodes=c("the"="[THE]","[.]$"="!!"), replace.grep)
 }

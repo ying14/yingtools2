@@ -5,7 +5,7 @@
 \alias{ScaleTaxonomy}
 \title{ScaleTaxonomy}
 \format{
-An object of class \code{ScaleTaxonomy} (inherits from \code{ScaleDiscrete}, \code{Scale}, \code{ggproto}, \code{gg}) of length 8.
+An object of class \code{ScaleTaxonomy} (inherits from \code{ScaleDiscrete}, \code{Scale}, \code{ggproto}, \code{gg}) of length 11.
 }
 \usage{
 ScaleTaxonomy
@@ -15,6 +15,7 @@ The Scale object for \code{\link[=scale_fill_taxonomy]{scale_fill_taxonomy()}} a
 }
 \details{
 This is a discrete scale that can be created without data. Colors, breaks, and labels are determined when
-\code{add_taxonomy()} is run, either right away (if \code{data} was specified), or by \link{LayerTaxonomy} when the plot is built.
+\code{add_taxonomy()} is run, either right away (if \code{data} was specified), or when the plot is built, using data
+from \link{LayerTaxonomy} or \code{plot.sources}.
 }
 \keyword{datasets}

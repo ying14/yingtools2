@@ -5,7 +5,7 @@
 \alias{LayerTaxonomy}
 \title{LayerTaxonomy}
 \format{
-An object of class \code{LayerTaxonomy} (inherits from \code{Layer}, \code{ggproto}, \code{gg}) of length 3.
+An object of class \code{LayerTaxonomy} (inherits from \code{Layer}, \code{ggproto}, \code{gg}) of length 4.
 }
 \usage{
 LayerTaxonomy
@@ -15,12 +15,13 @@ The Layer object for \code{\link[=geom_taxonomy]{geom_taxonomy()}}.
 }
 \details{
 A custom layer is needed because the palette uses taxonomy columns that are not aesthetics (e.g. \code{Phylum}), and
-only the layer has access to the original data and the scales. Two things are done here:
+only the layer has access to the original data and the scales. Three things are done here:
 \enumerate{
 \item \code{setup_layer()}: if a fill scale is not specified, \code{\link[=scale_fill_taxonomy]{scale_fill_taxonomy()}} is added. If
 \code{\link[=scale_fill_taxonomy]{scale_fill_taxonomy()}} was specified without \code{data}, it gets the data and fill column from this layer.
 \item \code{compute_aesthetics()}: the fill column is converted to a factor, in the order of the
 scale's palette, so that taxa are stacked in the correct order.
+\item \code{compute_statistic()}: checks that y is numeric.
 }
 }
 \keyword{datasets}

@@ -52,6 +52,7 @@ Positive/negative lookahead/lookbehind assertions typically follow the following
 }
 }
 \examples{
+library(tidyverse)
 txt <- c(" b    a      ",
          "  b   a      ",
          "   b  a      ",

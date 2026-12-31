@@ -13,6 +13,7 @@ is.pattern(x)
 Checks if object is a single character vector, or is a \code{stringr}-style \code{\link[stringr:modifiers]{pattern}}
 }
 \examples{
+library(tidyverse)
 re.letter <- "[a-z]+"
 re.number <- "[0-9]+"
 is.pattern(re.letter)

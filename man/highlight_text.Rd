@@ -33,11 +33,8 @@ a modified form of \code{text} is returned.
 Search text using regular expression pattern and add something around it to emphasize.
 }
 \examples{
+library(tidyverse)
 highlight_text(sentences,"the")
-
-d <- tibble(sentences) \%>\%
-  mutate(sentences=highlight_html(sentences,"the"))
-dt(d)
 
 \dontrun{
 d <- tibble(sentences) \%>\%

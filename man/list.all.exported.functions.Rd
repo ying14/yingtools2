@@ -9,13 +9,25 @@ list.all.exported.functions(remove.reexported = TRUE)
 \arguments{
 \item{remove.reexported}{If \code{TRUE} (default), remove functions that were re-exported from other packages. (e.g. \code{ggtree::ggplot} is the same as \code{ggplot2::ggplot})}
 }
+\value{
+A tibble with one row per function and package. \code{loaded} is whether the package is attached,
+\code{origin.pkg} is where a re-exported function comes from, and the rest is from \code{\link[=installed.packages]{installed.packages()}}.
+}
 \description{
 Find all exported functions from all installed packages. Use this to find namespace collisions.
 }
+\details{
+This loads the namespace of every installed package (without attaching it), so it can be slow, and startup messages
+from other packages may appear. To check only attached packages, consider the \code{conflicted} package.
+}
 \examples{
+\dontrun{
+# loads all installed packages, so this is slow
+library(tidyverse)
 f <- list.all.exported.functions()
 f \%>\% filter(Function=="rename")
 f \%>\% filter(Function=="slice")
 f \%>\% filter(Function=="rescale")
 f \%>\% filter(Function=="first")
+}
 }

@@ -180,6 +180,7 @@ phy.has.refseq <- function(phy) {
 #' @return modified phyloseq, with `refseq()` as `taxa_names()`.
 #' @export
 #' @examples
+#' library(phyloseq)
 #' new.phy <- phy.use.refseq.as.taxanames(cid.phy)
 #' head(taxa_names(cid.phy),3)
 #' head(taxa_names(new.phy),3)
@@ -565,6 +566,7 @@ get_quolist_label <- function(quolist) {
 #' @rdname mutate.phyloseq
 #' @export
 #' @examples
+#' library(tidyverse)
 #' cid.phy %>%
 #'   mutate(sample_id=paste("Sample",Patient_ID),
 #'          genus=paste(Genus,"(Genus)")) %>%
@@ -1055,6 +1057,9 @@ phy.collapse.base <- function(otudt, taxdt, taxranks, level,
     cli_warn(c("YTWarning: {n.zero} sample{?s} {?has/have} no reads.",
                "i" = "They are kept, and count toward the criteria (e.g. {.code pct.detectable}). Remove them first if that is not intended."))
   }
+  if (!is.numeric(level) || length(level) != 1 || !level %in% seq_along(taxranks)) {
+    cli_abort("YTError: {.arg level} should be a whole number from 1 to {length(taxranks)} (the number of taxonomic ranks), not {.val {level}}")
+  }
   allranks <- c(taxranks, "strain")
   subscript <- function(x, i) {
     paste(x, i, sep = "_")
@@ -1065,9 +1070,9 @@ phy.collapse.base <- function(otudt, taxdt, taxranks, level,
     pct.detectable = sum(numseqs > 0) / ..nsamps,
     mean.pctseqs = sum(pctseqs) / ..nsamps,
     median.pctseqs = median(c(pctseqs, rep(0, length.out = ..nsamps - .N))),
-    max.pctseqs = max(pctseqs), min.pctseqs = fifelse(..nsamps == .N, min(pctseqs), 0),
+    max.pctseqs = max(pctseqs), min.pctseqs = if (..nsamps == .N) min(pctseqs) else 0,
     total.numseqs = sum(numseqs), max.numseqs = max(numseqs),
-    min.numseqs = fifelse(..nsamps == .N, min(numseqs), 0),
+    min.numseqs = if (..nsamps == .N) as.numeric(min(numseqs)) else 0,
     n.samps = ..nsamps
   )
   # named vector, if an expression in allcalcs depends on another.
@@ -1216,6 +1221,8 @@ phy.collapse.bins <- function(x,...) UseMethod("phy.collapse.bins")
 #' Note that data frames can only count samples that have rows in the data; by default, [get.otu.melt()] removes rows
 #' with zero reads (use `filter.zero=FALSE` to keep them).
 #'
+#' The phylogenetic tree and reference sequences, if any, are not included in the result.
+#'
 #' @param phy [`phyloseq`][`phyloseq::phyloseq-class`] object to be collapsed
 #' @param level number of tax levels to evaluate and collapse by, starting with `otu` and moving up. For instance, `level=4` means collapse at `otu`, `Species`, `Genus`, `Family`.
 #' @param fillin.levels Whether or not to fill in `NA` values with the collapsed taxa name. Default is `FALSE`.
@@ -1223,6 +1230,7 @@ phy.collapse.bins <- function(x,...) UseMethod("phy.collapse.bins")
 #' @return [`phyloseq`][`phyloseq::phyloseq-class`] object or data frame (depending on what was supplied), representing the data, after criteria-based taxonomic binning.
 #'
 #' @examples
+#' library(tidyverse)
 #' # original phyloseq
 #' cid.phy
 #'
@@ -1387,10 +1395,11 @@ phy.collapse.bins.data.frame <- function(data,
 #' @export
 #'
 #' @examples
+#' library(tidyverse)
 #' otu <- cid.phy %>%
 #'   phy.calc.relative.abundance() %>%
 #'   filter(Phylum=="Proteobacteria",
-#'          Patient_ID=="318",prune_unused_taxa = F) %>%
+#'          Patient_ID=="318",prune_unused_taxa = FALSE) %>%
 #'   get.otu.melt()
 #' ggplot(otu,aes(x=sample,y=numseqs,fill=otu,label=Genus)) +
 #'   geom_taxonomy(width = 0.7, show.ribbon = TRUE)
@@ -1460,6 +1469,8 @@ prune_unused_taxa <- function(phy,verbose=FALSE) {
 #' @export
 #'
 #' @examples
+#' library(tidyverse)
+#' library(phyloseq)
 #' # distinct samples with some taxa overlap (most straightforward)
 #' # warns if there is phylo tree
 #' phy1 <- cid.phy %>% filter(sample %in% sample[1:4])
@@ -1827,6 +1838,8 @@ calc.mean.distance <- function(phy,method,weights=NULL,verbose=TRUE) {
 #' @export
 #'
 #' @examples
+#' library(tidyverse)
+#' library(phyloseq)
 #' phy <- cid.phy %>% filter(sample %in% sample[1:5])
 #' calc.distance(phy,"bray")
 #' calc.distance(phy,"pct.bray")
@@ -1960,7 +1973,7 @@ calc.distance <- function(phy, method,
 #' Ordination methods that use a distance matrix:
 #' * `NMDS`: (passed to [vegan::metaMDS()] through [phyloseq::ordinate()])
 #' * `PCoA/MDS`: (passed to [ape::pcoa()] through [phyloseq::ordinate()])
-#' * `CAP`: requires `formula` parameter, and only uses distance from [vegan::vegdist()] (passed to [vegan::capscale()] through [phyloseq::ordinate()]).
+#' * `CAP`: requires `formula` parameter, and only uses distance from [vegan::vegdist()] (passed to [vegan::capscale()]).
 #' * `tsne`: try tuning the `perplexity` parameter, typically `5-50` (passed to [Rtsne::Rtsne()])
 #'
 #' Ordination methods with no distance matrix:
@@ -2134,7 +2147,14 @@ phy.ordinate <- function(phy,method,distance=NULL,...) {
       cli::cli_abort("YTError: method {.pkg {method}} uses distance (character form) to be passed to vegan.
                      Acceptable values include: {phyloseq::distanceMethodList$vegdist}")
     }
-    ord <- ordinate(physeq=phy,method=method,distance=distance, ...)
+    # phyloseq::ordinate() builds this formula by pasting text, which fails if formula.tools is loaded (e.g. by logistf).
+    # So, call vegan directly.
+    is.f <- map_lgl(opts,is_formula)
+    f <- opts[[which(is.f)[1]]]
+    f.env <- rlang::env(rlang::f_env(f),OTU=t(get.otu(phy,as.matrix=TRUE)))
+    ord <- rlang::inject(vegan::capscale(formula=rlang::new_formula(quote(OTU),rlang::f_rhs(f),env=f.env),
+                                         data=data.frame(phyloseq::sample_data(phy)),
+                                         distance=distance,!!!opts[!is.f]))
     orddata <- ord$CA$u %>% as.data.frame() %>%
       rownames_to_column("sample") %>%
       rename_with(.fn=~str_replace(.x,"MDS","axis")) %>%
@@ -2164,7 +2184,7 @@ phy.ordinate <- function(phy,method,distance=NULL,...) {
 #' @export
 #'
 #' @examples
-#' library(dplyr)
+#' library(tidyverse)
 #' library(phyloseq)
 #' library(ggtree)
 #' phy <- cid.phy %>%
@@ -2174,9 +2194,9 @@ phy.ordinate <- function(phy,method,distance=NULL,...) {
 #' gg$ggtree +
 #'   geom_tile(data=gg$otu,aes(x=x,y=y,fill=otu,alpha=pctseqs),color="gray") +
 #'   geom_point(data=gg$tax,aes(x=x,y=y)) +
-#'   geom_segment(data=gg$tax,aes(x=x,xend=x.ring.min,y=y,yend=y),color="gray",linetype="dotted") +
+#'   geom_segment(data=gg$tax,aes(x=x,xend=gg$x.ring.min,y=y,yend=y),color="gray",linetype="dotted") +
 #'   geom_text(data=gg$samp,aes(x=x,y=0,label=daylabel),angle=-90) +
-#'   geom_text(data=gg$tax,aes(x=x.ring.max,y=y,label=Genus,hjust=hjust,angle=angle),color="dark gray") +
+#'   geom_text(data=gg$tax,aes(x=gg$x.ring.max,y=y,label=Genus,hjust=hjust,angle=angle),color="dark gray") +
 #'   scale_alpha_continuous(trans=log_epsilon_trans()) +
 #'   scale_fill_taxonomy(data=gg$otu,fill=otu)
 phy.prepare.ggtree <- function(phy,
@@ -2720,6 +2740,10 @@ GeomTaxonomy <- ggproto("GeomTaxonomy", GeomCol,
                           if (all(is.na(data$label))) {
                             grob_text <- grid::nullGrob()
                           } else if (fit.text) {
+                            if (inherits(coord,c("CoordPolar","CoordRadial"))) {
+                              cli_abort(c("YTError: in {.fn geom_taxonomy}, fitted labels do not work with polar coordinates.",
+                                          "i" = "Use {.code fit.text=FALSE}, or remove the {.field label} aesthetic."))
+                            }
                             fontsize_factor <- 11/3.88 # to convert fontsizes of geom_fit_text
                             data_fittext <- data %>%
                               # to save time: if size is small, label is NA.
@@ -2781,19 +2805,20 @@ GeomTaxonomy <- ggproto("GeomTaxonomy", GeomCol,
 
 
 
-#' Interactive timelines
+#' Interactive stacked taxonomy bar
 #'
-#' @param ... arguments passed to base function, plus any of the interactive parameters
+#' Interactive version of [geom_taxonomy()].
+#' @param ... arguments passed to [geom_taxonomy()], plus any of the interactive parameters
 #'
 #' @export
 #'
 #' @examples
-#' pt.meds <- cid.meds %>% filter(Patient_ID=="157") %>%
-#'   mutate(tooltip=coalesce_values(med.clean,med.class,startday,endday,route,collapse="\n"))
-#' g <- ggplot(pt.meds) +
-#'   geom_timeline_interactive(aes(xmin=startday,xmax=endday,label=med.clean,by=med.class,fill=med.class,
-#'                                 tooltip=tooltip),check_overlap = TRUE)
-#' g %>% girafe(ggobj=.,height_svg = 3.5)
+#' library(tidyverse)
+#' library(ggiraph)
+#' otu <- get.otu.melt(cid.phy) %>% filter(Patient_ID=="179")
+#' g <- ggplot(otu,aes(x=sample,y=pctseqs,fill=otu,label=Genus)) +
+#'   geom_taxonomy_interactive(aes(tooltip=Genus))
+#' girafe(ggobj=g)
 geom_taxonomy_interactive <- function(...) {
   ggiraph:::layer_interactive(geom_taxonomy, ...)
 }
@@ -2923,7 +2948,8 @@ StatTaxonomy <- ggproto("StatTaxonomy",Stat,
                           newdata <- newdata %>%
                             group_by(x,PANEL) %>%
                             mutate(totalreads=sum(reads),
-                                   y=trans(totalreads)*reads/totalreads) %>%
+                                   # avoid 0/0 in samples with no reads
+                                   y=ifelse(totalreads==0,0,trans(totalreads)*reads/totalreads)) %>%
                             ungroup() %>%
                             select(all_of(names(data)))
                           return(newdata)
@@ -2935,11 +2961,12 @@ StatTaxonomy <- ggproto("StatTaxonomy",Stat,
 #' The Layer object for [geom_taxonomy()].
 #'
 #' A custom layer is needed because the palette uses taxonomy columns that are not aesthetics (e.g. `Phylum`), and
-#' only the layer has access to the original data and the scales. Two things are done here:
+#' only the layer has access to the original data and the scales. Three things are done here:
 #' 1. `setup_layer()`: if a fill scale is not specified, [scale_fill_taxonomy()] is added. If
 #' [scale_fill_taxonomy()] was specified without `data`, it gets the data and fill column from this layer.
 #' 2. `compute_aesthetics()`: the fill column is converted to a factor, in the order of the
 #' scale's palette, so that taxa are stacked in the correct order.
+#' 3. `compute_statistic()`: checks that y is numeric.
 #' @export
 LayerTaxonomy <- ggproto("LayerTaxonomy",ggplot2:::Layer,
                          setup_layer = function(self, data, plot) {
@@ -2971,6 +2998,14 @@ LayerTaxonomy <- ggproto("LayerTaxonomy",ggplot2:::Layer,
                              data <- data %>% mutate(!!fill:=scale$order_taxa(!!fill))
                            }
                            ggproto_parent(ggplot2:::Layer, self)$compute_aesthetics(data, plot)
+                         },
+                         compute_statistic = function(self, data, layout) {
+                           # check here, because ggplot2 turns errors within the stat into warnings.
+                           if (nrow(data) > 0 && layout$panel_scales_y[[1]]$is_discrete()) {
+                             cli_abort(c("YTError: in {.fn geom_taxonomy}, y should be a number (abundance).",
+                                         "i" = "For horizontal bars, use {.code aes(x=sample,y=pctseqs)} and add {.fn coord_flip}."))
+                           }
+                           ggproto_parent(ggplot2:::Layer, self)$compute_statistic(data, layout)
                          })
 
 
@@ -2988,26 +3023,28 @@ get_fill_column <- function(fill) {
 #' Discrete scales for taxonomy.
 #'
 #' This is modified from [ggplot2::scale_fill_manual()]. It runs [get.taxonomy.colordata()] to obtain colors.
-#' If you want zero gap between shades in the legend, `use key_glyph=`[draw_key_polygon_close()] in the `geom` statement,
-#' which is what [geom_taxonomy()] does.
 #'
-#' If the plot uses [geom_taxonomy()], you can leave out `data` and `fill`, and they will be taken from that layer. For other geoms
-#' (e.g. [ggplot2::geom_col()]), `data` needs to be specified.
+#' Usually you can leave out `data` and `fill`/`color`, and they will be determined from the plot. In that case, add the scale after
+#' the geoms, if `data` or `aes()` are specified within the geom (not needed for [geom_taxonomy()]). Specify `data` if the plot data
+#' does not have the taxonomy columns used in `tax.palette`.
+#'
+#' The legend shows a strip of colors for each group in the palette, and looks the same for all geoms. See [guide_taxonomy()] to customize it.
 #' @inheritParams get.taxonomy.colordata
 #' @param name title of the legend.
 #' @param ... other arguments passed to `taxonomy_scale()`, such as `limits`, `expand` or `position`.
 #' @param aesthetics The names of the aesthetics that this scale works with. Default is `"fill"`
-#' @param guide function used to create a guide. Default is `guide_taxonomy(keywidth = 3)`.
-#' @param drop Should unused factor levels be omitted from the scale? The default, `TRUE`, uses the levels that appear in the data; `FALSE` uses all the levels in the factor.
+#' @param guide legend specification. Default is [guide_taxonomy()]. Use its arguments to customize the legend, e.g.
+#' `guide=guide_taxonomy(brackets=...)` for labelled brackets around groups, `downwards=TRUE` for a rotated legend, or
+#' `ncol` for the number of columns.
+#' @param drop Should unused factor levels be omitted from the scale? The default, `FALSE`, shows all groups in `tax.palette`, so that the legend is the same across plots; `TRUE` only shows the groups and colors that appear in the data.
 #' @param data tax table to be used for determining colors (passed to [get.taxonomy.colordata()]). This
-#' might be the same data used to generate the ggplot (but can be different). If not specified, the data from [geom_taxonomy()] is used.
+#' might be the same data used to generate the ggplot (but can be different). If not specified, the data from the plot is used.
 #' @param tax.palette list of expressions as criteria for the palette (passed to [get.taxonomy.colordata()]). Default is `bacterial.palette`. If
 #' neither `data` nor `tax.palette` are specified, the `tax.palette` from [geom_taxonomy()] is used.
 #' @param fill the (bare unquoted) column of taxons by which colors will be assigned. This should typically be
 #' the same as what you specify for `aes(fill=xxxxx)`, or at least contain the same values.
 #' Default is `Species` (passed as `unitvar` to [get.taxonomy.colordata()]). Not used if `data` is not specified.
 #' @param na.value The aesthetic value to use for missing (`NA`) values
-#' @export
 #' @examples
 #' library(tidyverse)
 #' library(phyloseq)
@@ -3018,45 +3055,54 @@ get_fill_column <- function(fill) {
 #'   get.otu.melt() %>%
 #'   arrange(Kingdom,Phylum,Class,Order,Family,Genus,taxon) %>%
 #'   mutate(otu=fct_inorder(otu))
-#' g <- ggplot(otu,aes(x=otu,y=pctseqs,fill=otu)) +
-#'   geom_col(key_glyph=draw_key_polygon_close,
-#'            color="black") +
-#'   scale_y_continuous(trans=log_epsilon_trans(0.01))
 #'
-#' g + scale_fill_taxonomy(data=otu,fill=otu)
-#'
-#' # with geom_taxonomy, data and fill can be left out
+#' # stacked bar
 #' ggplot(otu,aes(x=sample,y=pctseqs,fill=otu,label=Genus)) +
 #'   geom_taxonomy() +
-#'   scale_fill_taxonomy("Bacterial Taxa",tax.palette=bacterial.palette)
+#'   scale_fill_taxonomy("Bacterial Taxa")
 #'
-#' # drop unused colors
-#' g + scale_fill_taxonomy(data=otu,fill=otu,drop=TRUE)
+#' # works with other geoms, and the legend is the same
+#' g <- ggplot(otu,aes(x=otu,y=pctseqs,fill=otu)) +
+#'   geom_col() +
+#'   scale_y_continuous(trans=log_epsilon_trans(0.01)) +
+#'   theme(axis.text.x=element_blank())
+#' g + scale_fill_taxonomy("Bacterial Taxa")
 #'
-#' # override tax.palette displayed (warns if inconsistent)
-#' yt.palette3a <- list("Bacteroidetes (phylum)"=Phylum %in% c("Bacteroidetes", "Bacteroidota") ~ shades("#51AB9B", variation = 0.25),
-#'                      "Lachnospiraceae (family)"=Family == "Lachnospiraceae" ~ shades("#EC9B96", variation = 0.25),
-#'                      "Ruminococcaceae (family)"=Family %in% c("Ruminococcaceae", "Oscillospiraceae") ~ shades("#9AAE73", variation = 0.25),
-#'                      "Clostridiales (order)"=Order %in% c("Clostridiales", "Eubacteriales") ~ shades("#9C854E", variation = 0.25),
-#'                      "Other Bacteria"=TRUE ~ shades("gray", variation = 0.25))
-#' g + scale_fill_taxonomy(data=otu,fill=otu,
-#'                         guide=guide_taxonomy(override.tax.palette = yt.palette3a))
+#' ggplot(otu,aes(x=otu,y=pctseqs,color=otu)) +
+#'   geom_point(size=5) +
+#'   scale_y_continuous(trans=log_epsilon_trans(0.01)) +
+#'   theme(axis.text.x=element_blank()) +
+#'   scale_color_taxonomy("Bacterial Taxa")
 #'
-#' # customizations
-#' g + scale_fill_taxonomy(data=otu,fill=otu,guide=guide_taxonomy(ncol=3)) +
+#' # specify data, if the plot data does not have taxonomy columns
+#' otu %>% select(otu,pctseqs) %>%
+#'   ggplot(aes(x=otu,y=pctseqs,fill=otu)) +
+#'   geom_col() +
+#'   scale_fill_taxonomy(data=otu,fill=otu)
+#'
+#' # only show groups and colors in the data
+#' g + scale_fill_taxonomy(drop=TRUE)
+#'
+#' # use a different palette
+#' pal <- list("Bacteroidetes (phylum)"=Phylum %in% c("Bacteroidetes", "Bacteroidota") ~ shades("#51AB9B", variation = 0.25),
+#'             "Clostridiales (order)"=Order %in% c("Clostridiales", "Eubacteriales") ~ shades("#9C854E", variation = 0.25),
+#'             "Other Bacteria"=TRUE ~ shades("gray", variation = 0.25))
+#' g + scale_fill_taxonomy(tax.palette=pal)
+#'
+#' # legend on top, in 3 columns
+#' g + scale_fill_taxonomy("Bacterial Taxa",guide=guide_taxonomy(ncol=3)) +
 #'   theme(legend.position="top",
-#'         legend.key.size = unit(0.75,"lines"))
-#' g + scale_fill_taxonomy(data=otu,fill=otu,
-#'                         guide=guide_taxonomy(ncol=6,downwards=TRUE)) +
-#'   theme(legend.byrow=TRUE,
-#'         legend.title.position="right",
-#'         legend.title=element_text(angle=-90),
-#'         legend.text.position="bottom",
-#'         legend.text=element_text(angle=-90,hjust=0,vjust=0.5),
-#'         legend.key.spacing.x=unit(0,"lines"),
-#'         legend.key.spacing.y=unit(0.5,"lines"),
-#'         legend.key.size=unit(0.8,"lines")) +
-#'   labs(fill="Bacterial Taxa")
+#'         legend.key.size=unit(0.75,"lines"))
+#'
+#' # brackets around groups
+#' clades <- list("Clostridia"=c("Lachnospiraceae (family)","Oscillospiraceae (family)","Eubacteriales (order)"),
+#'                "Bacilli"=c("Enterococcus (genus)","Streptococcus (genus)","Staphylococcus (genus)","Lactobacillus (genus)"))
+#' g + scale_fill_taxonomy("Bacterial Taxa",guide=guide_taxonomy(brackets=clades))
+#'
+#' # legend with colors going downwards
+#' g + scale_fill_taxonomy("Bacterial Taxa",guide=guide_taxonomy(downwards=TRUE,brackets=clades)) +
+#'   theme(legend.key.size=unit(0.8,"lines"))
+#' @export
 scale_fill_taxonomy <- function(name = waiver(),
                                 ...,
                                 data = NULL,
@@ -3148,18 +3194,21 @@ taxonomy_scale <- function(aesthetic,
 #' The Scale object for [scale_fill_taxonomy()] and [scale_color_taxonomy()].
 #'
 #' This is a discrete scale that can be created without data. Colors, breaks, and labels are determined when
-#' `add_taxonomy()` is run, either right away (if `data` was specified), or by [LayerTaxonomy] when the plot is built.
+#' `add_taxonomy()` is run, either right away (if `data` was specified), or when the plot is built, using data
+#' from [LayerTaxonomy] or `plot.sources`.
 #' @export
 ScaleTaxonomy <- ggproto("ScaleTaxonomy",ScaleDiscrete,
                          scale_name = "manual",
                          tax.palette = NULL,
                          # output of get.taxonomy.colordata()
                          tax.colors = NULL,
-                         # TRUE if data was not specified, and should come from geom_taxonomy()
+                         # TRUE if data was not specified, and should come from the plot
                          data.from.layer = FALSE,
+                         # list of data and unitvar for each layer, from ggplot_add.ScaleTaxonomy()
+                         plot.sources = NULL,
                          palette = function(n) {
                            cli_abort(c("YTError: taxonomy scale needs data to determine colors.",
-                                       "i" = "Specify {.arg data} (e.g. {.code scale_fill_taxonomy(data=otu,fill=otu)}), or use {.fn geom_taxonomy}."))
+                                       "i" = "Specify {.arg data} (e.g. {.code scale_fill_taxonomy(data=otu,fill=otu)}), or add the scale after the geom that has the data."))
                          },
                          add_taxonomy = function(self, data, unitvar) {
                            tax.colors <- get.taxonomy.colordata(data=data, tax.palette=self$tax.palette, unitvar=!!unitvar)
@@ -3181,6 +3230,25 @@ ScaleTaxonomy <- ggproto("ScaleTaxonomy",ScaleDiscrete,
                              values
                            }
                          },
+                         train = function(self, x, ...) {
+                           if (self$data.from.layer) {
+                             self$add_plot_sources()
+                           }
+                           ggproto_parent(ScaleDiscrete, self)$train(x, ...)
+                         },
+                         add_plot_sources = function(self) {
+                           self$tax.palette <- self$tax.palette %||% bacterial.palette
+                           vars <- self$tax.palette %>% map(~all.vars(rlang::f_lhs(.x))) %>% unlist()
+                           has.vars <- self$plot.sources %>% map_lgl(~all(vars %in% names(.x$data)))
+                           sources <- self$plot.sources[has.vars]
+                           if (length(sources) == 0 && is.null(self$tax.colors)) {
+                             # no layer has the columns: let add_taxonomy() give the error
+                             sources <- head(self$plot.sources, 1)
+                           }
+                           # run once
+                           self$plot.sources <- NULL
+                           walk(sources, ~self$add_taxonomy(.x$data, unitvar=.x$unitvar))
+                         },
                          order_taxa = function(self, x) {
                            # convert to factor, sorted by palette group, then by taxon.
                            taxa <- tibble(unit=unique(x)) %>%
@@ -3192,13 +3260,44 @@ ScaleTaxonomy <- ggproto("ScaleTaxonomy",ScaleDiscrete,
 
 
 
+#' Add taxonomy scale to a plot
+#'
+#' If [scale_fill_taxonomy()] or [scale_color_taxonomy()] is used without `data`, this looks for the data and column in
+#' the plot. They are saved within the scale, and used when the plot is built.
+#' @param object the taxonomy scale
+#' @param plot the ggplot object
+#' @param ... not used
+#' @keywords internal
+#' @export
+ggplot_add.ScaleTaxonomy <- function(object, plot, ...) {
+  if (object$data.from.layer) {
+    # copy, so that the scale can be added to other plots
+    object <- object$clone()
+    aes <- object$aesthetics[1]
+    plot.mapping <- as.list(plot$mapping)
+    layers <- plot$layers %>% unname() %>% map(~{
+      inherited <- if (isTRUE(.x$inherit.aes)) plot.mapping else list()
+      list(data=.x$layer_data(plot$data),
+           var=as.list(.x$mapping)[[aes]] %||% inherited[[aes]])
+    })
+    object$plot.sources <- c(layers,list(list(data=plot$data,var=plot.mapping[[aes]]))) %>%
+      keep(~is.data.frame(.x$data) && rlang::is_quosure(.x$var) && rlang::quo_is_symbol(.x$var)) %>%
+      map(~list(data=.x$data,unitvar=rlang::quo_get_expr(.x$var))) %>%
+      keep(~as_label(.x$unitvar) %in% names(.x$data)) %>%
+      unique()
+  }
+  plot$scales$add(object)
+  plot
+}
+
+
 #' GuideTaxonomy
 #'
 #' `ggproto` method for tax legend.
 #' Used by [scale_fill_taxonomy()] and [scale_color_taxonomy()] to make custom legend.
 #'
-#' This is modified from `ggplot2::GuideLegend`, and modifies 3 functions:
-#' `train()`, `build_decor()` and `setup_elements()`.
+#' This is modified from `ggplot2::GuideLegend`, and modifies these functions:
+#' `train()`, `get_layer_key()`, `setup_params()`, `setup_elements()`, `build_decor()` and `assemble_drawing()`.
 #'
 #' @export
 GuideTaxonomy <- ggproto("GuideTaxonomy",GuideLegend,
@@ -3216,7 +3315,12 @@ GuideTaxonomy <- ggproto("GuideTaxonomy",GuideLegend,
                            position = NULL,
                            direction = NULL,
                            override.tax.palette = NULL,
-                           downwards = FALSE
+                           downwards = FALSE,
+                           brackets = NULL,
+                           bracket.position = "colors",
+                           bracket.text = NULL,
+                           # not named key.type, because params$key would partially match it if key is NULL
+                           glyph.type = "strip"
                          ),
                          train = function(self, params = self$params, scale, aesthetic = NULL, ...) {
                            # train() prepares data for legend.
@@ -3225,7 +3329,10 @@ GuideTaxonomy <- ggproto("GuideTaxonomy",GuideLegend,
                            #    (can read from tax.palette, if drop=FALSE)
                            # 3. Group newparams$key by label and form list-cols for fill/color.
                            newparams <- ggproto_parent(Guide, self)$train(params, scale, aesthetic, ...)
-
+                           if (is.null(newparams)) {
+                             # no data, so no legend
+                             return(newparams)
+                           }
                            if (!is.null(newparams$override.tax.palette)) {
                              pal <- newparams$override.tax.palette
                            } else if (!scale$drop) {
@@ -3246,6 +3353,8 @@ GuideTaxonomy <- ggproto("GuideTaxonomy",GuideLegend,
                              }
                              newparams$key <- full.key
                            }
+                           # all possible labels, used to check brackets
+                           newparams$all.labels <- c(names(pal),names(scale$tax.palette),as.character(newparams$key$.label))
                            # group values by label, and make list-cols of colors
                            if (!is.null(newparams$key)) {
                              newkey <- newparams$key %>% distinct() %>%
@@ -3257,6 +3366,34 @@ GuideTaxonomy <- ggproto("GuideTaxonomy",GuideLegend,
                              newparams$key <- newkey
                            }
                            return(newparams)
+                         },
+                         get_layer_key = function(params, layers, data, theme = NULL) {
+                           # runs parent, which gets the legend key from each layer.
+                           # if key.type="strip", replace with a strip of colors, regardless of geom.
+                           params <- GuideLegend$get_layer_key(params, layers, data, theme)
+                           if (params$glyph.type == "strip" && length(params$decor) > 0) {
+                             decor <- params$decor[[1]]
+                             key <- decor$data
+                             if (is.null(key$fill) || !("fill" %in% params$aesthetic)) {
+                               # e.g. geom_point: colors become the fill
+                               key$fill <- params$key[[params$aesthetic]]
+                               key$colour <- NA
+                               key$linewidth <- 0.5
+                               key$linetype <- 1
+                             } else if (length(params$aesthetic) > 1) {
+                               # fill and color legends were merged: show fill only
+                               key$colour <- NA
+                             }
+                             key$.draw <- params$decor %>% map(~.x$data$.draw %||% TRUE) %>% reduce(`|`)
+                             params$decor <- list(list(draw_key=draw_key_polygon_close, data=key, params=decor$params))
+                           }
+                           params
+                         },
+                         setup_params = function(params) {
+                           if (params$downwards && is.null(params$nrow) && is.null(params$ncol)) {
+                             params$nrow <- 1
+                           }
+                           GuideLegend$setup_params(params)
                          },
                          build_decor = function(decor, grobs, elements, params) {
                            # descendant of GuideLegend$build_decor.
@@ -3323,8 +3460,12 @@ GuideTaxonomy <- ggproto("GuideTaxonomy",GuideLegend,
                          setup_elements = function(params, elements, theme) {
 
                            # setup_elements
-                           # 1. runs parent: GuideLegend$setup_elements().
-                           # 2. muliply key_width by 3, to fit the color row.
+                           # 1. if downwards=TRUE, rotate the legend.
+                           # 2. runs parent: GuideLegend$setup_elements().
+                           # 3. muliply key_width by 3, to fit the color row.
+                           if (params$downwards) {
+                             theme <- theme_legend_downwards(theme)
+                           }
                            elems <- GuideLegend$setup_elements(params,elements,theme)
                            # elems$key_height <- elems$key_height * 3
                            if (params$downwards) {
@@ -3333,8 +3474,148 @@ GuideTaxonomy <- ggproto("GuideTaxonomy",GuideLegend,
                              elems$key_width <- elems$key_width * 3
                            }
                            elems
+                         },
+                         assemble_drawing = function(self, grobs, layout, sizes, params, elements) {
+                           gt <- ggproto_parent(GuideLegend, self)$assemble_drawing(grobs, layout, sizes, params, elements)
+                           if (length(params$brackets) > 0) {
+                             gt <- add_legend_brackets(gt, params, elements)
+                           }
+                           gt
                          }
 )
+
+
+# used within GuideTaxonomy$setup_elements, if downwards=TRUE.
+# rotates the title and labels, but does not change anything already specified in the theme.
+theme_legend_downwards <- function(theme) {
+  defaults <- list(legend.byrow=TRUE,
+                   legend.title.position="right",
+                   legend.text.position="bottom",
+                   legend.key.spacing.x=unit(0,"lines"),
+                   legend.key.spacing.y=unit(0.5,"lines"))
+  not.specified <- names(defaults) %>% keep(~is.null(theme[[.x]]))
+  theme <- theme + inject(ggplot2::theme(!!!defaults[not.specified]))
+  if (theme$legend.title.position %in% c("left","right") && is.null(theme$legend.title$angle)) {
+    theme <- theme + ggplot2::theme(legend.title=element_text(angle=-90))
+  }
+  if (theme$legend.text.position %in% c("top","bottom") && is.null(theme$legend.text$angle)) {
+    theme <- theme + ggplot2::theme(legend.text=element_text(angle=-90,
+                                                             hjust=theme$legend.text$hjust %||% 0,
+                                                             vjust=theme$legend.text$vjust %||% 0.5))
+  }
+  theme
+}
+
+
+# used within GuideTaxonomy$assemble_drawing. Adds brackets to the legend gtable, on the outer side of the colors or labels.
+# A bracket is split if its groups are not next to each other, e.g. if they are in different columns.
+add_legend_brackets <- function(gt, params, elements) {
+  brackets <- params$brackets
+  unknown <- setdiff(unlist(brackets),params$all.labels)
+  if (length(unknown) > 0) {
+    cli_abort(c("YTError: {.arg brackets} has groups that are not in the legend: {.val {unknown}}",
+                "i" = "The groups are: {.val {unique(params$all.labels)}}"))
+  }
+  by.colors <- params$bracket.position == "colors"
+  side <- elements$text_position
+  if (by.colors) {
+    # opposite side of the labels
+    side <- switch(side,right="left",left="right",bottom="top",top="bottom")
+  }
+  # vertical bracket, covering rows. otherwise, it is horizontal and covers columns.
+  vertical <- side %in% c("left","right")
+  # by default, text is parallel to the bracket.
+  parallel <- is.null(params$bracket.text) || (params$bracket.text == "vertical") == vertical
+  # line=column (or row) containing the labels, at=position within the line.
+  # label grobs (and color grobs) are in the same order as key.
+  pattern <- if (by.colors) "^key-" else "^label-"
+  labels <- gt$layout[grepl(pattern,gt$layout$name),] %>% as_tibble() %>%
+    mutate(.label=as.character(params$key$.label),
+           line=if (vertical) l else t,
+           at=if (vertical) t else l) %>%
+    group_by(line) %>%
+    mutate(order=rank(at)) %>%
+    ungroup()
+  pieces <- brackets %>% imap_dfr(~{
+    labels %>%
+      filter(.label %in% .x) %>%
+      arrange(line,at) %>%
+      group_by(line) %>%
+      mutate(run=cumsum(c(TRUE,diff(order)!=1))) %>%
+      group_by(line,run) %>%
+      summarize(from=min(at),to=max(at),.groups="drop") %>%
+      mutate(bracket=.y)
+  })
+  if (nrow(pieces) == 0) {
+    return(gt)
+  }
+  byrow <- isTRUE(elements$byrow)
+  if (byrow == vertical && anyDuplicated(pieces$bracket) > 0) {
+    cli_warn(c("YTWarning: legend brackets are split, because neighboring groups are not in the same {if (vertical) 'column' else 'row'}.",
+               "i" = "Consider {.code theme(legend.byrow={!byrow})}."))
+  }
+  text <- elements$text
+  gp <- gpar(fontsize=text$size,fontfamily=text$family,fontface=text$face,col=text$colour,lineheight=text$lineheight)
+  pieces$grob <- pieces$bracket %>% map(~legendBracketGrob(.x,side=side,gp=gp,parallel=parallel))
+  # start with last line, so that adding a column (or row) does not shift the other lines.
+  for (i in sort(unique(pieces$line),decreasing=TRUE)) {
+    sub <- pieces %>% filter(line==i)
+    size <- sub$grob %>% map_dbl(~.x$size) %>% max() %>% unit("cm")
+    pos <- if (side %in% c("right","bottom")) i else i-1
+    name <- paste("bracket",sub$bracket,sep="-")
+    if (vertical) {
+      gt <- gtable::gtable_add_cols(gt,size,pos=pos)
+      gt <- gtable::gtable_add_grob(gt,sub$grob,t=sub$from,b=sub$to,l=pos+1,clip="off",name=name)
+    } else {
+      gt <- gtable::gtable_add_rows(gt,size,pos=pos)
+      gt <- gtable::gtable_add_grob(gt,sub$grob,l=sub$from,r=sub$to,t=pos+1,clip="off",name=name)
+    }
+  }
+  gt
+}
+
+
+# used within add_legend_brackets. Draws a bracket with label, that fills the space along its length.
+# grob$size is the thickness in cm, including the label. parallel=whether text runs along the bracket.
+legendBracketGrob <- function(label, side, gp = gpar(), parallel = FALSE) {
+  gap <- 0.12 # space before bracket and before label
+  tip <- 0.15 # length of bracket tips
+  inset <- 0.08 # so that neighboring brackets don't touch
+  text <- textGrob(label,gp=gp)
+  thickness <- if (parallel) {
+    convertHeight(grobHeight(text)+grobDescent(text),"cm",valueOnly=TRUE)
+  } else {
+    convertWidth(grobWidth(text),"cm",valueOnly=TRUE)
+  }
+  size <- thickness + 3*gap + tip
+  # across=distance from the legend colors or labels, along=direction of the bracket
+  across <- unit(c(gap,gap+tip,gap+tip,gap),"cm")
+  along <- unit.c(unit(inset,"cm"),unit(inset,"cm"),unit(1,"npc")-unit(inset,"cm"),unit(1,"npc")-unit(inset,"cm"))
+  # if parallel, text is centered on this point
+  text.across <- unit(2*gap+tip+if (parallel) thickness/2 else 0,"cm")
+  # measure from the opposite side. y goes upwards, so this applies to bottom and not top.
+  if (side %in% c("left","bottom")) {
+    across <- unit(1,"npc") - across
+    text.across <- unit(1,"npc") - text.across
+  }
+  line.gp <- gpar(col=gp$col)
+  if (side %in% c("left","right")) {
+    line <- linesGrob(x=across,y=along,gp=line.gp)
+    text <- if (parallel) {
+      textGrob(label,x=text.across,y=0.5,rot=90,gp=gp)
+    } else {
+      textGrob(label,x=text.across,y=0.5,hjust=if (side=="right") 0 else 1,vjust=0.5,gp=gp)
+    }
+  } else {
+    line <- linesGrob(x=along,y=across,gp=line.gp)
+    text <- if (parallel) {
+      textGrob(label,x=0.5,y=text.across,gp=gp)
+    } else {
+      textGrob(label,x=0.5,y=text.across,rot=-90,hjust=if (side=="bottom") 0 else 1,vjust=0.5,gp=gp)
+    }
+  }
+  gTree(children=gList(line,text),size=size,cl="legendbracket")
+}
 
 
 # used within GuideTaxonomy$build_decor.
@@ -3378,7 +3659,40 @@ GuideTaxonomy_build_decor_ggplot35 <- function(decor, grobs, elements, params) {
 #' Adapted from [ggplot2::guide_legend()].
 #'
 #' @param override.tax.palette Use tax palette, overriding data
-#' @param downwards Arrange colors downwards instead of left to right. Default is `FALSE`.
+#' @param downwards Arrange colors downwards instead of left to right. The title and labels are rotated, and
+#' groups are placed in one row, unless specified otherwise in `theme()`, `nrow` or `ncol`. Default is `FALSE`.
+#' @param brackets named list, used to draw labelled brackets around groups. Names are the bracket labels, and values are the
+#' groups to be included, spelled as in the legend, e.g. `list("Clostridia"=c("Lachnospiraceae (family)","Eubacteriales (order)"))`.
+#' A bracket is split if its groups are not next to each other, or if they are in different columns.
+#' @param bracket.position whether brackets are next to the `"colors"` (the default) or the `"labels"`.
+#' @param bracket.text direction of the bracket text, `"vertical"` or `"horizontal"`. By default, text runs along the bracket: vertical,
+#' or horizontal if `downwards=TRUE`. Long text may not fit along a bracket with few groups; in that case, use the other direction.
+#' @param key.type `"strip"`: show colors as a strip of rectangles with no gaps, regardless of geom (the default).
+#' `"layer"`: use the key specified by the geom, such as points for [ggplot2::geom_point()].
+#' @inheritParams ggplot2::guide_legend
+#' @param ... other arguments, including older arguments of [ggplot2::guide_legend()] such as `keywidth`.
+#' @examples
+#' library(tidyverse)
+#' otu <- get.otu.melt(cid.phy) %>% filter(Patient_ID=="179")
+#' g <- ggplot(otu,aes(x=sample,y=pctseqs,fill=otu,label=Genus)) +
+#'   geom_taxonomy()
+#'
+#' # draw brackets
+#' clades <- list("Clostridia"=c("Lachnospiraceae (family)","Oscillospiraceae (family)","Eubacteriales (order)"),
+#'                "Bacilli"=c("Enterococcus (genus)","Streptococcus (genus)","Staphylococcus (genus)","Lactobacillus (genus)"))
+#' g + scale_fill_taxonomy("Bacterial Taxa",guide=guide_taxonomy(brackets=clades))
+#'
+#' # brackets next to the labels, with horizontal text
+#' g + scale_fill_taxonomy("Bacterial Taxa",guide=guide_taxonomy(brackets=clades,bracket.position="labels",bracket.text="horizontal"))
+#'
+#' # colors going downwards
+#' g + scale_fill_taxonomy("Bacterial Taxa",guide=guide_taxonomy(downwards=TRUE,brackets=clades)) +
+#'   theme(legend.position="bottom")
+#'
+#' # show a simpler palette in the legend (warns if colors are inconsistent)
+#' pal <- list("Bacteroidetes (phylum)"=Phylum %in% c("Bacteroidetes", "Bacteroidota") ~ shades("#51AB9B", variation = 0.25),
+#'             "Other Bacteria"=TRUE ~ shades("gray", variation = 0.25))
+#' g + scale_fill_taxonomy("Bacterial Taxa",guide=guide_taxonomy(override.tax.palette=pal))
 #' @export
 guide_taxonomy <- function(title = waiver(),
                            override.tax.palette = NULL,
@@ -3390,8 +3704,21 @@ guide_taxonomy <- function(title = waiver(),
                            nrow = NULL,
                            ncol = NULL,
                            reverse = FALSE,
-                           order = 0, ...) {
+                           order = 0,
+                           brackets = NULL,
+                           bracket.position = c("colors","labels"),
+                           bracket.text = NULL,
+                           key.type = c("strip","layer"),
+                           ...) {
   # modified from guide_legend
+  key.type <- match.arg(key.type)
+  bracket.position <- match.arg(bracket.position)
+  if (!is.null(bracket.text)) {
+    bracket.text <- arg_match0(bracket.text, c("vertical", "horizontal"))
+  }
+  if (!is.null(brackets) && !(is.list(brackets) && rlang::is_named(brackets) && all(map_lgl(brackets,is.character)))) {
+    cli_abort("YTError: {.arg brackets} should be a named list of groups, e.g. {.code list(\"Clostridia\"=c(\"Lachnospiraceae (family)\",\"Eubacteriales (order)\"))}")
+  }
 
   if (packageVersion("ggplot2")<"3.5.0") {
     return(guide_taxonomy_ggplot34(override.tax.palette=override.tax.palette,...))
@@ -3399,13 +3726,17 @@ guide_taxonomy <- function(title = waiver(),
 
   theme <- ggplot2:::deprecated_guide_args(theme, ...)
   if (!is.null(position)) {
-    position <- arg_match0(position, c(.trbl, "inside"))
+    position <- arg_match0(position, c("top", "right", "bottom", "left", "inside"))
   }
   new_guide(title = title,
             theme = theme, direction = direction,
             override.aes = ggplot2:::rename_aes(override.aes),
             override.tax.palette = override.tax.palette,
             downwards=downwards,
+            brackets = brackets,
+            bracket.position = bracket.position,
+            bracket.text = bracket.text,
+            glyph.type = key.type,
             nrow = nrow,
             ncol = ncol, reverse = reverse, order = order, position = position,
             available_aes = "any", name = "taxonomy", super = GuideTaxonomy)
@@ -3783,7 +4114,7 @@ get.taxonomy.colordata <- function(data, unitvar = Species,
   color.list <- map(tax.palette, function(exp) {
     colors <- rlang::f_rhs(exp) %>% rlang::eval_tidy()
     if (!is_color(colors)) {
-      stop("YTError: not a valid color set: {paste(colors,collapse=', ')}")
+      stop("YTError: not a valid color set: ", paste(colors, collapse = ", "))
     }
     criteria <- rlang::f_lhs(exp)
     # message(criteria)
@@ -3995,6 +4326,8 @@ show.tax.legend <- function(palette) {
 #' @examples
 #' library(ape)
 #' library(tidyverse)
+#' library(phyloseq)
+#' library(ggtree)
 #' phy.genus <- cid.phy %>% phy.collapse(taxranks=c("Kingdom","Phylum","Class","Order","Family","Genus"))
 #' tr <- phy_tree(phy.genus)
 #' gt <- ggtree(tr) %<+% get.tax(phy.genus)
@@ -4205,9 +4538,9 @@ fan.angle <- function(angle,hjust=FALSE,right=FALSE) {
 #' @param ... further arguments to be passed from other methods.
 #' @return An object of class phylo.
 #' @examples
+#' library(tidyverse)
 #' library(ggtree)
-#' library(ggplot)
-#' t <- tribble (
+#' t <- tribble(
 #'   ~Superkingdom,  ~Phylum,          ~Class,                ~Order,               ~Family,               ~Genus,                   ~Species,
 #'   "Bacteria",     "Firmicutes",     "Bacilli",             "Lactobacillales",    "Enterococcaceae",     "Enterococcus",           "Enterococcus faecium",
 #'   "Bacteria",     "Firmicutes",     "Bacilli",             "Lactobacillales",    "Streptococcaceae",    "Streptococcus",          "Streptococcus salivarius",
@@ -4249,7 +4582,7 @@ as.phylo.formula2 <- function (x, data = parent.frame(), collapse.singles=FALSE,
       f <- f[[2]]
   }
   taxo[[deparse(f)]] <- data[[deparse(f)]]
-  taxnames <- taxo %>% map(~unique(.[!is.na(.)])) %>% unlist(use.names=FALSE)
+  taxnames <- taxo %>% map(~unique(as.character(.[!is.na(.)]))) %>% unlist(use.names=FALSE)
   nodenames <- seq_along(taxnames) %>% paste0("v",.) %>% as.character()
   taxo <- taxo %>% map(~nodenames[match(.,taxnames)])
   taxo.data <- as.data.frame(taxo) #tax data from species>kingdom
@@ -4324,6 +4657,9 @@ as.phylo.formula2 <- function (x, data = parent.frame(), collapse.singles=FALSE,
 #' 1 correction for independent comparisons, 2 correction for dependent comparison
 #' @return a table containing features tested and results.
 #' @examples
+#' library(tidyverse)
+#' library(phyloseq)
+#' library(ggtree)
 #' phy <- cid.phy %>%
 #'   mutate(time2=ifelse(day>1,"late","early"),
 #'          time3=cut2(day,lower=c(0,10),lvls=c("early","mid","late"))) %>%

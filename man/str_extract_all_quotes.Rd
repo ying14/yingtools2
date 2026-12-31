@@ -21,6 +21,7 @@ doesn't work because (1) it includes stuff on either side of the quote, and (2) 
 So you need to extract based on \code{\"} but ignore \code{\\\"}, and only extract stuff between pairs of quotes.
 }
 \examples{
+library(tidyverse)
 # Should be a 3 item python list, with middle item being empty.
 python.list <- "[\"no quotes here, ok?\",\"\",\"I like to put \\\\\"things\\\\\" in quotes\"]"
 #This doesn't work....

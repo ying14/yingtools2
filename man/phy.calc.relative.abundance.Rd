@@ -16,10 +16,11 @@ phyloseq with relative abundances
 Convenience function that simply runs \code{phyloseq::transform_sample_counts(phy, function(x) x / sum(x) )}
 }
 \examples{
+library(tidyverse)
 otu <- cid.phy \%>\%
   phy.calc.relative.abundance() \%>\%
   filter(Phylum=="Proteobacteria",
-         Patient_ID=="318",prune_unused_taxa = F) \%>\%
+         Patient_ID=="318",prune_unused_taxa = FALSE) \%>\%
   get.otu.melt()
 ggplot(otu,aes(x=sample,y=numseqs,fill=otu,label=Genus)) +
   geom_taxonomy(width = 0.7, show.ribbon = TRUE)

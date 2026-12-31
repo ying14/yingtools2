@@ -1,3 +1,33 @@
+# yingtools2 (development version)
+
+* `scale_fill_taxonomy()` and `scale_color_taxonomy()` get the data and taxon column from the plot for all geoms, e.g.
+  `geom_point() + scale_color_taxonomy("Bacterial Taxa")`. Add the scale after the geom if the data or `aes()` are within
+  the geom. `data` is still needed if the plot data does not have the taxonomy columns.
+* `guide_taxonomy()`:
+    * The legend now looks the same for all geoms: a strip of colors with no gaps. This changes legends for geoms such as
+      `geom_col()` and `geom_point()`; use `key.type="layer"` for the previous behavior.
+    * `brackets` draws labelled brackets around groups, e.g. `brackets=list("Clostridia"=c("Lachnospiraceae (family)",
+      "Oscillospiraceae (family)","Eubacteriales (order)"))`. By default, they are next to the colors, with text along the
+      bracket. Use `bracket.position="labels"` to place them next to the labels, and `bracket.text` (`"vertical"` or
+      `"horizontal"`) for the text direction.
+    * `downwards=TRUE` now rotates the title and labels, and uses one row by default. Anything specified in `theme()` is kept.
+    * `position` works (e.g. `position="bottom"`). Before, it always gave an error.
+* Taxonomy fill and color scales can be used in the same plot, with one shared legend.
+* `geom_taxonomy()` fixes:
+    * With `show.ribbon=TRUE`, a sample with no reads is shown as an empty bar. Before, all of its values were missing.
+    * A plot with no data is drawn as an empty panel, instead of giving an error.
+    * Clearer errors if `y` is not a number (use `coord_flip()` for horizontal bars), and for fitted labels in polar coordinates.
+* `phy.collapse.bins()` fixes:
+    * Criteria can use `min.pctseqs` and `min.numseqs`. Before, these always gave an error.
+    * Clear error if `level` is not between 1 and the number of ranks.
+* `get.taxonomy.colordata()` shows the invalid colors in its error message.
+* `info()` and `compare()` work for factors. Before, they gave an error.
+* `as.phylo.formula2()` works if the taxonomy columns are factors.
+* `phy.ordinate()` with `method="CAP"` works after the logistf package has been loaded.
+* `list.all.exported.functions()` works if an installed package uses `import(pkg, except=...)`. Before, it gave an error.
+* `timeit()` works when R is not interactive, e.g. in `Rscript` or knitted documents.
+* Help examples can be run as is; many needed packages that were not loaded, or had mistakes.
+
 # yingtools2 0.0.2.1
 
 * `pretty_power10()` no longer labels some powers of 10 one too low (e.g. 10^8 shown as 10^7). This happened

@@ -53,6 +53,7 @@ Combine multiple \code{\link[IRanges:IRangesList-class]{IRangesList}} objects in
 single \code{\link[IRanges:IRangesList-class]{IRangesList}} object.
 }
 \examples{
+library(tidyverse)
 text <- stringr::sentences[1:6]
 re1 <- "birch|smooth|chicken"
 re2 <- "lemons|punch"
@@ -62,7 +63,7 @@ irl2 <- str_locate_all_irl(text,re2,grp="g2")
 irl3 <- str_locate_all_irl(text,re3,grp="g3")
 hits <- irl_pc(irl1,irl2,irl3) \%>\%
   irl_handle_overlaps(grp=paste(grp,collapse="+"), type="hit")
-gaps <- allhits \%>\% irl_find_gaps(text) \%>\%
+gaps <- hits \%>\% irl_find_gaps(text) \%>\%
   irl2df() \%>\% mutate(type="gap") \%>\% df2irl()
 all <- irl_pc(hits,gaps,sort=TRUE)
 }

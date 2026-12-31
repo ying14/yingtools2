@@ -16,6 +16,7 @@ A character vector of same length as variables, showing ordering
 Summarize the order of variables in a character vector.
 }
 \examples{
+library(tidyverse)
 mtcars \%>\%
   mutate(ord=ordering(mpg,cyl,qsec,20)) \%>\%
   count(ord)
